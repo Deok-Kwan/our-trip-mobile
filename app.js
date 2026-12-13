@@ -183,6 +183,26 @@ function plan(){
  rawButton(t)
 }
 function values(r,cols,copy=false){return cols.split('').map(k=>field(r?.[k],copy)).filter(Boolean).join('<br>')}
+function bookingSection(r){
+ return r.A?.num&&r.B&&!r.D&&r.E
+}
+function passengerCard(t,start){
+ const section=[]
+ for(const n of t.nums){
+  if(n<=start)continue
+  if(bookingSection(t.rows[n]))break
+  section.push(t.rows[n])
+ }
+ const summary=t.rows[start],pnr=section.find(r=>r.C),heading=section.find(r=>V(r,'A')==='순번')
+ const people=section.filter(r=>r!==pnr&&r!==heading&&(r.B||r.D))
+ const copyNumber=(value,label)=>value?btn('copy:'+value,icon('copy'),'number-copy',label+' 복사'):''
+ const code=V(pnr,'C')
+ const lines=people.map((r,i)=>{
+  const name=V(r,'B'),num=V(r,'D'),note=V(r,'G')
+  return '<tr><th scope="row"><div class="traveller"><span class="seat-index">'+esc(V(r,'A')||i+1)+'</span><div>'+esc(name||'이름 미정')+(note?'<small>'+esc(note)+'</small>':'')+'</div></div></th><td class="eticket">'+esc(num||'미등록')+'</td><td>'+copyNumber(num,name+' 전자항공권 번호')+'</td></tr>'
+ }).join('')
+ return '<article class="passengers" aria-labelledby="bk2"><div class="pnr"><div><small>'+esc(V(pnr,'A')||'항공 예약번호')+'</small><div class="pnr-code"><strong>'+esc(code||'미등록')+'</strong>'+copyNumber(code,'항공 예약번호')+'</div></div>'+icon('ticket')+'</div><div class="party">'+field(summary.E)+'</div><table><thead><tr><th scope="col">'+esc(V(heading,'B')||'탑승자')+'</th><th scope="col">'+esc(V(heading,'D')||'전자항공권 번호')+'</th><th scope="col" aria-label="번호 복사"></th></tr></thead><tbody>'+lines+'</tbody></table>'+(pnr?.E?'<footer><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2"/></svg><span>'+field(pnr.E)+'</span></footer>':'')+'</article>'
+}
 function bookings(){
  const t=tab('예약 정보')
  if(!t)return allTabs()
@@ -190,14 +210,13 @@ function bookings(){
  for(const n of t.nums){
  const r=t.rows[n]
  if(n===1)continue
- if(r.A?.num&&r.B&&!r.D&&r.E){s++;html+='<div id="bk'+s+'" class="bkheader"><em>'+s+'</em><h2>'+esc(V(r,'B'))+'</h2></div><p>'+field(r.E)+'</p>';labels={};continue}
+ if(bookingSection(r)){s++;html+='<div id="bk'+s+'" class="bkheader"><em>'+s+'</em><h2>'+esc(V(r,'B'))+'</h2></div>';html+=s===2?passengerCard(t,n):'<p>'+field(r.E)+'</p>';labels={};continue}
+ if(s===2)continue
  if(['구분','순번','완료'].includes(V(r,'A'))){labels=r;continue}
  if(s===1&&r.E&&r.G){html+=boarding(r);continue}
  if(s===3){html+=lodging(r);continue}
  if(s===4&&r.A?.checked!==undefined){html+='<article class="todo"><span>'+(r.A.checked?'✓':'')+'</span><div><small>'+field(r.B)+'</small><b>'+field(r.D)+'</b><p>'+field(r.I)+'</p></div></article>';continue}
- const passenger=s===2&&n!==7
- const body=Object.values(r).map(c=>'<div class="pair"><small>'+esc(V(labels,c.col))+'</small><div>'+field(c,(n===7&&c.col==='C'||passenger&&c.col==='D'||s===3&&c.col==='G'))+'</div></div>').join('')
- html+=passenger||n===7?'<details class="card"><summary>'+esc(n===7?V(r,'A'):'탑승자 '+V(r,'A')+' · 항공권 보기')+'</summary>'+body+'</details>':'<article>'+body+(V(r,'A')==='렌터카'?btn('page:car','수령 · 반납 안내','text'):'')+'</article>'
+ html+='<article>'+Object.values(r).map(c=>'<div class="pair"><small>'+esc(V(labels,c.col))+'</small><div>'+field(c)+'</div></div>').join('')+'</article>'
  }
  return html+rawButton(t)
 }

@@ -281,3 +281,27 @@ figcaption{font-weight:650;font-size:14px;margin:0 0 8px}
 .mini .wxdate{position:relative}
 .inline-photo small:not([hidden]) svg{margin-right:5px}
 @media(max-width:365px){.mini .wxdate{font-size:9px}.mini .degrees{font-size:11px}.wxgrid:not(.mini)+.wxhint small{font-size:10px}}
+.passengers{padding:0;overflow:hidden;--edge:16px;box-shadow:0 5px 17px #12395309}
+.pnr,.pnr-code,.traveller,.passengers footer{display:flex;align-items:center}
+.pnr{padding:13px var(--edge) 10px;color:white;justify-content:space-between;background:linear-gradient(110deg,#143659,#185270 67%,#127776)}
+.pnr small{color:#cbe7fa;font-weight:600;font-size:13px}
+.pnr-code{gap:10px}
+.pnr-code strong{font-size:25px;line-height:1.15;letter-spacing:2px;user-select:all;-webkit-user-select:all}
+.pnr>svg{width:60px;height:60px;transform:rotate(-16deg);opacity:.22;stroke-width:1.3;margin-right:5px}
+.number-copy{width:44px;height:44px;border-radius:12px;color:#225f8b}
+.number-copy svg{width:18px;height:18px}
+.number-copy:active{background:#daebf5}
+.pnr .number-copy{color:#fff;background:#ffffff1a;border:1px solid #ffffff30;width:40px;height:40px}
+.party{background:#e2f4f1;color:#08605d;font-size:13px;font-weight:650;padding:10px var(--edge)}
+.passengers table{width:100%;border-collapse:collapse;font-size:15px;text-align:left}
+.passengers th,.passengers td{padding:6px 0;border-bottom:1px solid #e7edf4}
+.passengers thead th{padding-block:11px 8px;font-size:12px;font-weight:600;color:#526780}
+.passengers th:first-child{padding-left:var(--edge);width:41%}
+.passengers tr>:last-child{width:50px;text-align:center;padding-right:6px}
+.traveller{gap:9px;padding:3px 4px 3px 0}
+.traveller small{color:#06756d;font-size:11px;margin-top:2px;font-weight:600}
+.seat-index{display:grid;place-items:center;border-radius:50%;background:#eaf2fa;width:24px;height:24px;color:#2a557d;font-size:12px;flex:none}
+.eticket{font-variant-numeric:tabular-nums;font-weight:600;letter-spacing:.25px;user-select:all;-webkit-user-select:all}
+.passengers footer{padding:12px var(--edge);font-size:12px;line-height:1.55;gap:8px;color:#52677c;background:#f8fafc;align-items:flex-start}
+.passengers footer svg{width:16px;height:16px;margin-top:1px}
+@media(max-width:365px){.passengers{--edge:12px}.passengers table{font-size:14px}.traveller{gap:6px}.seat-index{width:20px;height:20px}.eticket{letter-spacing:0}.passengers th:first-child{width:37%}.passengers tr>:last-child{padding-right:2px;width:46px}}

@@ -1,4 +1,4 @@
-const version='ourtrip-static-v3'
+const version='ourtrip-static-v4'
 const assets=['./','./index.html','./app.webmanifest','./style.css','./fflate.js','./workbook.js','./app.js','./winter.svg','./icon192.png','./icon512.png','./apple.png']
 self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(assets.map(x=>new Request(x,{cache:'reload'})))).then(()=>self.skipWaiting())))
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('ourtrip-static-')&&k!==version).map(k=>caches.delete(k)))).then(()=>self.clients.claim())))
