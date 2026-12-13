@@ -18,7 +18,7 @@
   $('#ios').hidden=choice!=='ios'
   $('#android').hidden=choice!=='android'
   for(const b of document.querySelectorAll('[data-device]'))b.setAttribute('aria-pressed',String(b.dataset.device===choice))
-  $('#tip').textContent=choice==='ios'?'‘홈 화면에 추가’가 없다면 공유 목록 아래 ‘동작 편집’에서 추가할 수 있어요.':'설치 메뉴가 없다면 Chrome의 일반 탭에서 다시 열고 앱 목록에 ‘우리 여행’이 있는지도 확인해 주세요.'
+  $('#tip').textContent=choice==='ios'?'‘홈 화면에 추가’가 없다면 공유 목록 아래 ‘동작 편집’에서 추가할 수 있어요.':'설치 메뉴가 없다면 Chrome의 일반 탭에서 다시 열고 앱 목록에 ‘삿포로 여행’이 있는지도 확인해 주세요.'
   const show=android&&!embedded&&!finished&&(!!offer||typeof navigator.install==='function')
   $('#prompt').hidden=$('#alternative').hidden=!show
   $('#prompt span').textContent=offer?'앱 설치하기':'앱 설치 또는 열기'
@@ -33,7 +33,7 @@
   finished=true;offer=null;update()
   if(!ready)return
   $('#done').hidden=false
-  $('#done').textContent='휴대폰에서 ‘우리 여행’ 아이콘을 눌러 일정을 확인하세요.'
+  $('#done').textContent='휴대폰에서 ‘삿포로 여행’ 아이콘을 눌러 일정을 확인하세요.'
  }
  window.addEventListener('appinstalled',installed)
  async function promptUser(){
@@ -84,7 +84,7 @@
   if(navigator.share){
    $('#share').hidden=false
    $('#share').onclick=async()=>{
-    try{await navigator.share({title:'우리 여행 설치하기',url:here})}catch(e){if(e.name!=='AbortError')await copyLink()}
+    try{await navigator.share({title:'삿포로 여행 설치하기',url:here})}catch(e){if(e.name!=='AbortError')await copyLink()}
    }
   }
   if(!apple&&!android){

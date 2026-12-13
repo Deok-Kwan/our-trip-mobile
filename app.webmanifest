@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "우리 여행 · 가족 일정",
-  "short_name": "우리 여행",
+  "name": "삿포로 여행",
+  "short_name": "삿포로 여행",
   "lang": "ko",
   "display": "standalone",
   "start_url": "./",
