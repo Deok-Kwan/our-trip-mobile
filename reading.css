@@ -322,3 +322,7 @@ a.ride-sub.direct .unit{font-variant-numeric:tabular-nums}
 .symbol.loaded>span{display:none}
 [data-enlarged] .weather .symbol{font-size:34px}
 .raw>div>div{text-wrap:pretty}
+.wx-pending,.wx-origin{display:flex;align-items:center;gap:7px;padding:10px 0 14px;font-size:var(--f13);color:inherit}
+.wx-origin{padding-top:0}
+.wx-origin svg{width:16px;height:16px}
+.waiting-symbol svg{width:65%;height:65%}

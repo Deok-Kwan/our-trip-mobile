@@ -227,10 +227,10 @@ const atmosphere=(()=>{
   if(wx&&wx.dataset.clock!==s.time){
    wx.dataset.clock=s.time
    const r=s.row||weather()?.rows[57]
-   if(r)wx.innerHTML=weatherHeader(s,r)
+   wx.innerHTML=weatherHeader(s,r)
    main.querySelectorAll('.clocks>span').forEach((el,i)=>{
     const h=weather()?.rows[57+i]
-    if(h)el.textContent=hourLabel(h,s.row)
+    if(h?.O?.num)el.textContent=hourLabel(h,s.row)
    })
   }
  }

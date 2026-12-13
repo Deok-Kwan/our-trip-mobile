@@ -34,7 +34,7 @@ tripLink.take(id)
 const orig=()=> 'https://docs.google.com/spreadsheets/d/'+id+'/edit'
 const V=(r,k)=>r?.[k]?.v||''
 const tab=name=>tabs.find(t=>t.name===name)
-const trip=()=>tab('여행 일정'),weather=()=>tabs.find(t=>t.name.includes('날씨'))
+const trip=()=>tab('여행 일정'),weatherTab=()=>tabs.find(t=>t.name.includes('날씨')),weather=()=>weatherAssist.view(weatherTab())
 const pages=[['plan','calendar','일정'],['book','ticket','예약'],['car','car','렌터카'],['find','pin','둘러보기'],['sky','cloud','날씨']]
 const menu=(labels,i,action)=>'<div class="segments">'+labels.map((l,j)=>'<button type="button" aria-pressed="'+(i===j)+'" data-a="'+action+':'+j+'" class="'+(i===j?'chosen':'')+'">'+esc(l)+'</button>').join('')+'</div>'
 const title=(s,n='')=>'<div class="title"><h2>'+esc(s)+'</h2><small>'+esc(n)+'</small></div>'
@@ -347,7 +347,10 @@ function places(i){
 function placeCard(r){
  const t=tab('식당')?.rows[Object.values(r)[0]?.n]===r?tab('식당'):tab('행사·가볼 곳')
  const k=favorites.keyFor(t,r)
- return '<article id="spot'+Object.values(r)[0]?.n+'" class="place"><div class="place-top"><div><small>'+[V(r,'A'),V(r,'E'),V(r,'F')].filter(Boolean).map((v,i,a)=>'<span class="unit">'+readable(v)+(i<a.length-1?' ·':'')+'</span>').join(' ')+'</small><h3>'+field(r.G)+'</h3></div>'+favorites.heart(k,r)+'</div>'+favorites.badges(k,r)+'<p>'+field(r.B)+'</p>'+
+ const food=t.name==='식당'
+ const simple=!Object.values(r).some(c=>c.img||c.photo||c.col>='H'&&media(c))
+ const mark=simple?'<span class="place-mark'+(food?' food':'')+'" aria-hidden="true">'+icon(food?'rest':'pin')+'</span>':''
+ return '<article id="spot'+Object.values(r)[0]?.n+'" class="place"><div class="place-top">'+mark+'<div><small>'+[V(r,'A'),V(r,'E'),V(r,'F')].filter(Boolean).map((v,i,a)=>'<span class="unit">'+readable(v)+(i<a.length-1?' ·':'')+'</span>').join(' ')+'</small><h3>'+field(r.G)+'</h3></div>'+favorites.heart(k,r)+'</div>'+favorites.badges(k,r)+'<p>'+field(r.B)+'</p>'+
  Object.values(r).filter(c=>c.col>='H'&&media(c)).map(c=>field(c)).join('')+
  Object.values(r).filter(c=>(c.col>='H'||c.col==='D')&&!media(c)).map(c=>'<div class="pair"><small>'+esc(V(t?.rows[4],c.col))+'</small><div>'+field(c)+'</div></div>').join('')+'</article>'
 }
@@ -372,7 +375,7 @@ function gridPlace(t,r){
  const dayLabel=md(V(r,'A'))||V(r,'A')
  const video=cells.some(c=>/youtu\.be\/|youtube(?:-nocookie)?\.com\/|\.(?:mp4|m4v|webm|mov)(?:[?#]|$)/i.test(c.link))
  const tags=[region,category].filter(Boolean).join(' · ')
- const thumb='<span class="tile-cover">'+icon('pin')+(url?'<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="'+esc(url)+'" alt="">':'')+
+ const thumb='<span class="tile-cover'+(!url&&t.name==='식당'?' food':'')+'">'+icon(t.name==='식당'?'rest':'pin')+(url?'<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="'+esc(url)+'" alt="">':'')+
  (dayLabel?'<span class="tile-date">'+esc(dayLabel)+'</span>':'')+
  (video?'<span class="tile-video" aria-hidden="true">▶</span>':'')+'</span>'
  return '<div class="tile-item"><button type="button" class="tile inline-photo" data-tab="'+esc(t.name)+'" data-ref="'+esc(photo?.ref)+'" data-a="spot:'+n+'" aria-haspopup="dialog" aria-label="'+esc([name,dayLabel,tags,video?'영상 있음':'','상세 보기'].filter(Boolean).join(', '))+'">'+thumb+
@@ -393,6 +396,7 @@ function explore(){
  (placeList(t,list)||empty||'<article><h3>'+(a.length?'조건에 맞는 장소가 없어요':'아직 등록한 곳이 없어요')+'</h3><p>‘＋ 추가’로 가족이 찾은 '+(sub?'식당을':'장소를')+' 함께 모아 보세요.</p>'+btn('new-place',icon('plus')+(sub?'식당 추가':'장소 추가'),'wide')+'</article>')+rawButton(t)
 }
 function wxSymbol(code,night=false){
+ if(!Number.isFinite(code))return '<span class="symbol waiting-symbol" aria-hidden="true">'+icon('cloud')+'</span>'
  const t=weather(),row=t?.nums.find(n=>t.rows[n].K?.num===code)
  const url=V(t?.rows[row],'M')
  const fallback=code===0?(night?'🌙':'☀️'):code<3?(night?'🌙':'🌤️'):code===3?'☁️':code<=48?'🌫️':code>=95?'⛈️':(code>=71&&code<=77||code===85||code===86)?'🌨️':'🌧️'
@@ -443,10 +447,11 @@ function hourChart(hours){
  '</div>'
 }
 function weatherHeader(s,current){
+ if(!Number.isFinite(current?.Q?.num))return '<div class="wxtop"><b>'+esc(weather()?.name||'날씨')+'</b></div><div class="wx-pending">'+icon('cloud')+esc(weatherAssist.label||'예보를 기다리고 있어요')+'</div>'
  const name=weather()?.name||'날씨',fallback=V(weather()?.rows[28],'P').split('/')
  const desc=s.row?s.description:(fallback[1]||'').trim().replace(/-?\d+(\.\d+)?°$/,'').trim()
  const label=s.row?s.time+' · 현지 예보':'저장 예보 · '+V(current,'O').slice(5)
- return '<div class="wxtop"><b>'+esc(name)+'</b><small>'+esc(label)+'</small></div><div class="now">'+wxSymbol(current?.P?.num,current?.V?.num===0)+'<strong>'+esc(V(current,'Q')||'–')+'°</strong><div><b>'+esc(desc)+'</b><small>체감 '+esc(V(current,'R'))+'°</small></div></div><div class="wxfooter"><span>강수 <b>'+esc(V(current,'S'))+'%</b></span><span>강설 <b>'+esc(V(current,'T'))+' cm</b></span><span>바람 <b>'+esc(V(current,'U'))+' m/s</b></span></div>'
+ return '<div class="wxtop"><b>'+esc(name)+'</b><small>'+esc(label)+'</small></div><div class="now">'+wxSymbol(current?.P?.num,current?.V?.num===0)+'<strong>'+esc(V(current,'Q')||'–')+'°</strong><div><b>'+esc(desc)+'</b><small>체감 '+esc(V(current,'R'))+'°</small></div></div><div class="wxfooter"><span>강수 <b>'+esc(V(current,'S'))+'%</b></span><span>강설 <b>'+esc(V(current,'T'))+' cm</b></span><span>바람 <b>'+esc(V(current,'U'))+' m/s</b></span></div>'+(weatherAssist.label?'<div class="wx-origin">'+icon('sync')+'<span>'+esc(weatherAssist.label)+'</span></div>':'')
 }
 function sky(){
  const t=weather()
@@ -457,7 +462,7 @@ function sky(){
  const shortcuts='<div class="wxnav">'+btn('jump:daily','14일 예보')+btn('jump:hourly','시간별 그래프')+btn('jump:live','<i></i> 라이브')+'</div>'
  return hero+shortcuts+'<section class="surface" id="daily"><div class="title"><h2>14일 예보</h2>'+btn('overview','한눈에 보기 '+icon('grid'),'text')+'</div><div class="wxgrid">'+w.map(dayWeather).join('')+'</div><div class="wxhint">'+btn('wxscroll:0','‹ 첫 주')+'<small>날짜를 누르면 상세 예보가 열려요</small>'+btn('wxscroll:1','둘째 주 ›')+'</div></section>'+
  '<section class="surface" id="hourly"><div class="title"><h2>시간별 예보</h2><small>좌우로 넘겨 보세요 →</small></div><div class="chart"><div class="charttop">'+esc(V(r[28],'G'))+'</div>'+'<div class="spark-frame">'+spark(hours)+'</div>'+hourChart(hours)+'</div><div class="snowplan"><b>❄ 강설 예상 시각</b>'+['D','J','P'].map(k=>'<div>'+esc(V(r[37],k))+'</div>').join('')+'</div></section>'+
- '<section class="surface" id="live"><div class="title"><h2>라이브 카메라</h2>'+btn('livegrid','모아 보기 '+icon('grid'),'text')+'</div><div class="live">'+live+'</div></section><p class="source">'+values(r[26],'AE')+'<br>'+values(r[27],'A')+'</p>'+rawButton(t)
+ '<section class="surface" id="live"><div class="title"><h2>라이브 카메라</h2>'+btn('livegrid','모아 보기 '+icon('grid'),'text')+'</div><div class="live">'+live+'</div></section><p class="source">'+values(r[26],'AE')+'<br>'+values(r[27],'A')+(weatherAssist.label?'<br>'+anchor('https://open-meteo.com/','Open-Meteo')+' · '+anchor('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+' · 시간별 강설 구간을 시트 기준으로 계산':'')+'</p>'+rawButton(t)
 }
 function allTabs(){return title('전체 시트')+tabs.map(t=>btn('raw:'+t.index,icon('grid')+esc(t.name)+' '+icon('arrow'),'wide')).join('')}
 function connect(){
@@ -517,9 +522,10 @@ function show(data){
  const parsed=unpack(data.bytes)
  const next=JSON.stringify(parsed.map(t=>[t.name,t.cells]),(k,v)=>k==='img'?true:v)
  stamp=data.stamp
- if(next===signature){dispose(parsed);return false}
+ if(next===signature){dispose(parsed);weatherAssist.refresh();return false}
  const first=!tabs.length
  sheetImages.clear();dispose(tabs);tabs=parsed;signature=next
+ weatherAssist.attach(data.id,weatherTab(),data.stamp)
  favorites.attach(data.id)
  familyEditor.attach(data.id)
  if(first){day=Math.max(0,groups().findIndex(d=>md(V(d.r,'B'))===md(localDate())))}
@@ -620,7 +626,7 @@ document.addEventListener('click',async e=>{
  if(a==='forget')return popup('연결을 해제할까요?',btn('clear','저장 정보 삭제','primary')+btn('close','취소','wide'))
  if(a==='internal'){const t=tabs.find(x=>v.includes(x.name));if(t){selected=t.index;page='raw'}else return window.open(orig()+'#'+v,'_blank','noopener')}
  if(a==='clear'){
-  epoch++;busy=false;inFlight=null;favorites.detach();familyEditor.detach();tripLink.forget(id);set('id','');set('pending','')
+  epoch++;busy=false;inFlight=null;favorites.detach();familyEditor.detach();weatherAssist.detach(true);tripLink.forget(id);set('id','');set('pending','')
   try{await storage('delete')}catch{if(saved)return popup('삭제 실패','브라우저 설정에서 사이트 데이터를 삭제하세요.')}
   set('id','');set('rental-marks','');id=null;sheetImages.clear();dispose(tabs);tabs=[];signature='';failed=saved=false;preferredColumns=exploreColumns=1;itineraryView='detail';page='plan';history.replaceState(null,'',location.href.split('#')[0])
  }

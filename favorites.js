@@ -15,13 +15,34 @@ const favorites=(()=>{
  const clean=()=>({token:'',rev:0,pending:false,name:'',picks:[],others:[],last:0})
  let room=null,editDialog
  // A compact lookup key, independent of row position, visit day and checkbox changes.
- function keyFor(t,r){
-  const label=V(r,'G')||V(r,'L')||V(r,'J')||V(r,'B')||V(r,'F')||String(Object.values(r)[0]?.n)
-  const s=[label,V(r,'E')].map(x=>x.normalize('NFKC').toLowerCase().replace(/\s/g,'')).join('|')
+ const normalize=s=>s.normalize('NFKC').toLowerCase().replace(/\s/g,'')
+ const aliases=new Map()
+ function placeKey(t,name,area){
+  const s=name+'|'+area
   let h=14695981039346656037n
   for(const byte of enc.encode(s))h=BigInt.asUintN(64,(h^BigInt(byte))*1099511628211n)
   return (t.name==='식당'?'r':'p')+h.toString(36)
  }
+ function keyFor(t,r){
+  const label=V(r,'G')||V(r,'L')||V(r,'J')||V(r,'B')||V(r,'F')||String(Object.values(r)[0]?.n)
+  return placeKey(t,normalize(label),normalize(V(r,'E')))
+ }
+ // A family member can enter just the name. If a later sheet edit supplies
+ // the region, keep votes made before enrichment for an unambiguous name.
+ function indexNames(){
+  aliases.clear()
+  for(const i of [0,1]){
+   const t=tab(i?'식당':'행사·가볼 곳')
+   if(!t)continue
+   const counts=new Map()
+   const labels=places(i).map(r=>[normalize(V(r,'G')),normalize(V(r,'E'))])
+   for(const [name] of labels)counts.set(name,(counts.get(name)||0)+1)
+   for(const [name,area] of labels){
+    if(name&&area&&counts.get(name)===1)aliases.set(placeKey(t,name,area),placeKey(t,name,''))
+   }
+  }
+ }
+ const matches=(keys,k)=>keys.includes(k)||aliases.has(k)&&keys.includes(aliases.get(k))
  function read(store){
   try{
    const p=JSON.parse(get(store))
@@ -36,6 +57,7 @@ const favorites=(()=>{
   catch{c.temporary=true}
  }
  function attach(sheet){
+  indexNames()
   if(!sheet||room?.sheet===sheet)return
   detach(false)
   const store='favorites-v1-'+sheet
@@ -126,11 +148,11 @@ const favorites=(()=>{
   clearTimeout(room.timer)
   room.timer=setTimeout(sync,delay)
  }
- function mine(k){return !!room?.data.picks.includes(k)}
+ function mine(k){return !!room&&matches(room.data.picks,k)}
  function members(k){
   const p=room?.data
   if(!p)return []
-  const others=p.others.filter(other=>other.picks.includes(k)).map(other=>other.name).sort((a,b)=>a.localeCompare(b,'ko'))
+  const others=p.others.filter(other=>matches(other.picks,k)).map(other=>other.name).sort((a,b)=>a.localeCompare(b,'ko'))
   return mine(k)?[p.name,...others]:others
  }
  const selected=(t,r)=>!!r.C?.checked||members(keyFor(t,r)).length>0
@@ -200,7 +222,7 @@ const favorites=(()=>{
   const on=k&&!mine(k)
   if(k&&on&&p.picks.length>=240){toast('찜은 240곳까지 저장할 수 있어요');return}
   p.name=name
-  if(k)p.picks=on?[...p.picks,k]:p.picks.filter(item=>item!==k)
+  if(k)p.picks=on?[...p.picks,k]:p.picks.filter(item=>item!==k&&item!==aliases.get(k))
   p.rev=Math.max(p.rev+1,Date.now())
   p.pending=!!k||p.picks.length>0||p.pending
   save(c)

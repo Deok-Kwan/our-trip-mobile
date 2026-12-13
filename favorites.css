@@ -76,3 +76,9 @@
  .cols-3 .tile-item .tile-date{font-size:var(--f10);max-width:calc(100% - 30px);padding-inline:4px}
  .cols-3 .tile-cover{min-height:73px}
 }
+
+.place-mark{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;color:var(--accent);background:var(--tint);flex:none}
+.place-mark svg{width:24px;height:24px}
+.place-mark+div{flex:1}
+.place-mark.food,.tile-cover.food{background:var(--honey);color:var(--warm)}
+[data-stack] .place-mark{display:none}
