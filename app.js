@@ -405,7 +405,7 @@ function places(i){
  const t=tab(i?'식당':'행사·가볼 곳')
  return (t?.nums||[]).filter(n=>n>4).map(n=>t.rows[n]).filter(r=>Object.values(r).some(c=>c.col!=='C'&&(c.v||c.img||c.photo)))
 }
-function restaurantHours(c){
+function placeHours(c,label){
  const value=String(c?.v||'').trim()
  if(!value)return ''
  // Split on separators only outside parentheses so qualifiers stay with their hours.
@@ -425,16 +425,16 @@ function restaurantHours(c){
  if(last)lines.push(last)
  const parts=lines.map(line=>line.replace(/(\d{1,2}:\d{2})\s*[~～–—-]\s*(\d{1,2}:\d{2})/g,'$1~$2'))
  if(!parts.length)return ''
- return '<div class="food-hours"><span class="food-hours-label">영업시간</span><div class="food-hours-list">'+parts.map(part=>'<div>'+readable(part)+'</div>').join('')+'</div></div>'
+ return '<div class="place-hours"><span class="place-hours-label">'+esc(label)+'</span><div class="place-hours-list">'+parts.map(part=>'<div>'+readable(part)+'</div>').join('')+'</div></div>'
 }
-function restaurantHoursSource(c){
+function placeHoursSource(c,label){
  const note=String(c?.note||'').trim()
  if(!note&&!c?.link&&!c?.loc)return ''
  const match=note.match(/^([^\r\n]*?)\s*(https:\/\/[^\s]+)$/)
- const body=match?anchor(match[2],esc(match[1].replace(/[:：·]\s*$/,'').trim()||'영업시간 공식 안내')+' ↗'):
+ const body=match?anchor(match[2],esc(match[1].replace(/[:：·]\s*$/,'').trim()||label+' 공식 안내')+' ↗'):
   (note?readable(note):'')
- const extra=c?.link&&(!match||c.link!==match[2])?anchor(c.link,'영업시간 링크 ↗'):(!c?.link&&c?.loc?btn('internal:'+c.loc,'시트에서 영업시간 보기','text'):'')
- return '<aside class="food-hours-source">'+[body,extra].filter(Boolean).join('<br>')+'</aside>'
+ const extra=c?.link&&(!match||c.link!==match[2])?anchor(c.link,esc(label)+' 링크 ↗'):(!c?.link&&c?.loc?btn('internal:'+c.loc,'시트에서 '+esc(label)+' 보기','text'):'')
+ return '<aside class="place-hours-source">'+[body,extra].filter(Boolean).join('<br>')+'</aside>'
 }
 function placeCard(r){
  const t=tab('식당')?.rows[Object.values(r)[0]?.n]===r?tab('식당'):tab('행사·가볼 곳')
@@ -443,11 +443,11 @@ function placeCard(r){
  const simple=!Object.values(r).some(c=>c.img||c.photo||c.col>='H'&&media(c))
  const mark=simple?'<span class="place-mark'+(food?' food':'')+'" aria-hidden="true">'+icon(food?'rest':'pin')+'</span>':''
  const meta=[V(r,'A'),V(r,'E'),V(r,'F')].map(v=>String(v).trim()).filter(Boolean)
- const titleText=food
-  ? '<h3>'+readable(V(r,'G')||'이름 미등록')+'</h3>'+(meta.length?'<div class="food-meta">'+meta.map(v=>'<span>'+readable(v)+'</span>').join('')+'</div>':'')
-  : '<small>'+meta.map((v,i,a)=>'<span class="unit">'+readable(v)+(i<a.length-1?' ·':'')+'</span>').join(' ')+'</small><h3>'+field(r.G)+'</h3>'
- return '<article id="spot'+Object.values(r)[0]?.n+'" class="place'+(food?' food-place':'')+'"><div class="place-top">'+mark+'<div>'+titleText+'</div>'+favorites.heart(k,r)+'</div>'+favorites.badges(k,r)+(food?restaurantHours(r.B):'<p>'+field(r.B)+'</p>')+
- Object.values(r).filter(c=>c.col>='H'&&media(c)).map(c=>field(c)).join('')+(food?restaurantHoursSource(r.B):'')+
+ const hoursLabel=food?'영업시간':'운영시간'
+ const titleText='<h3>'+readable(V(r,'G')||'이름 미등록')+'</h3>'+
+  (meta.length?'<div class="place-meta">'+meta.map(v=>'<span>'+readable(v)+'</span>').join('')+'</div>':'')
+ return '<article id="spot'+Object.values(r)[0]?.n+'" class="place place-detail"><div class="place-top">'+mark+'<div>'+titleText+'</div>'+favorites.heart(k,r)+'</div>'+favorites.badges(k,r)+placeHours(r.B,hoursLabel)+
+ Object.values(r).filter(c=>c.col>='H'&&media(c)).map(c=>field(c)).join('')+placeHoursSource(r.B,hoursLabel)+
  Object.values(r).filter(c=>(c.col>='H'||c.col==='D')&&!media(c)).map(c=>'<div class="pair"><small>'+esc(V(t?.rows[4],c.col))+'</small><div>'+field(c)+'</div></div>').join('')+'</article>'
 }
 // A fresh app session always starts with the full single-column cards.
