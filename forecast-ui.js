@@ -17,9 +17,9 @@ function stopWeather(r){
   const label=o.missing?esc(o.hint):esc(o.desc)
   const info=o.missing?'':('<span class="wx-trip-measures"><span>'+esc(o.rain)+'</span><span>'+esc(o.snow)+'</span></span>')
   const caption='<span class="wx-trip-info">'+head+'<span class="wx-trip-condition">'+label+'</span>'+info+'</span>'
-  const right=o.missing?(o.pending?'<span class="wx-spin">'+icon('sync')+'</span>':'<span class="wx-again">'+icon('sync')+'</span>'):
+  const right=o.missing?(o.waiting?'<span class="wx-again">'+icon('clock')+'</span>':o.pending?'<span class="wx-spin">'+icon('sync')+'</span>':'<span class="wx-again">'+icon('sync')+'</span>'):
    '<strong><span><small>최고</small><i>'+esc(o.hi)+'</i></span><span><small>최저</small>'+esc(o.lo)+'</span></strong>'+icon('arrow')
-  const speech=[o.city,o.label,o.missing?o.hint+(o.pending?'':' · 다시 확인'):o.desc+' 최고 '+o.hi+' 최저 '+o.lo+' '+o.rain+' '+o.snow,
+  const speech=[o.city,o.label,o.missing?o.hint+(o.pending||o.waiting?'':' · 다시 확인'):o.desc+' 최고 '+o.hi+' 최저 '+o.lo+' '+o.rain+' '+o.snow,
    o.long?'장기 전망':'',o.missing?'':'날짜별 상세 보기'].filter(Boolean).join(' ')
   return btn(action,wxSymbol(o.code)+caption+right,'weather wx-trip-row'+(o.missing?' wx-unavailable':''),speech)
  }).join('')
@@ -28,7 +28,7 @@ function dayWeather(o,i){
  const flag=o.long?'장기':o.flag
  const date='<span class="wxdate">'+esc(o.label)+(flag?' <em>'+esc(flag)+'</em>':'')+'</span>'
  const cls='wxday '+(o.flag==='오늘'?'today':o.flag?'travel':'')+(o.long?' extended':'')
- if(o.missing)return btn('wx-retry:'+o.id+':'+o.kind,date+wxSymbol()+'<span class="wx-empty-caption">'+(o.pending?'확인 중':'다시 보기')+'</span>',cls+' unavailable',o.label+' '+o.hint)
+ if(o.missing)return btn('wx-retry:'+o.id+':'+o.kind,date+wxSymbol()+'<span class="wx-empty-caption">'+(o.waiting?'자동 갱신':o.pending?'확인 중':'다시 보기')+'</span>',cls+' unavailable',o.label+' '+o.hint)
  const body='<span class="wxbody">'+wxSymbol(o.code)+'<b>'+esc(o.desc)+'</b></span>'+
   '<span class="degrees"><b><small>최고</small>'+esc(o.hi)+'</b><b><small>최저</small>'+esc(o.lo)+'</b></span>'+
   '<span class="raintext">'+esc(o.rain.replace(/강수\s*/,'').trim())+'</span><span class="rainbar"><i style="width:'+o.prob+'%"></i></span>'+
@@ -50,7 +50,7 @@ function forecastDetail(o,fromPlan=false){
 }
 function wxPending(id,kind,loading,message){
  return '<div class="wx-wait" role="status"><span>'+icon('cloud')+esc(message)+'</span>'+
-  (loading?'<span class="wx-motion" aria-hidden="true"></span>':btn('wx-retry:'+id+':'+kind,icon('sync')+'다시 확인','text'))+'</div>'
+  (message.includes('자동으로 다시')?'':loading?'<span class="wx-motion" aria-hidden="true"></span>':btn('wx-retry:'+id+':'+kind,icon('sync')+'다시 확인','text'))+'</div>'
 }
 function regionButtons(cities){
  return '<div class="wx-cities surface" role="group" aria-label="날씨 지역">'+cities.map(c=>{

@@ -1,6 +1,6 @@
 'use strict'
-// Only numeric coordinates and public forecast variables are sent to the provider.
-// Sheet formulas, links, names, travel dates and device location never enter a request.
+// Request public city forecasts in standard windows relative to the current date.
+// No sheet link, itinerary, traveler's identity or device location is sent.
 const weatherAssist=(()=>{
  const api='https://api.open-meteo.com/v1/forecast'
  const ensemble='https://ensemble-api.open-meteo.com/v1/ensemble'
@@ -173,6 +173,7 @@ const weatherAssist=(()=>{
   if(date!=null&&date<today()-7)return '지난 여행 날짜예요'
   if(!navigator.onLine)return '연결 후 다시 확인해 주세요'
   if(c.running[k])return k==='long'?'장기 전망 확인 중':'예보를 확인하고 있어요'
+  if(limited(k))return shortTime(state.limits[k].end).slice(6)+'에 자동으로 다시 확인해요'
   if(c.error[k])return '예보를 불러오지 못했어요'
   return '예보 갱신 대기 중'
  }
@@ -186,7 +187,7 @@ const weatherAssist=(()=>{
   const info=normal?.row||(long&&c.long.days[ext])
   if(!info){
    const kind=date>today()+15?'long':'regular'
-   return {...base,missing:true,kind,pending:!!c.running[kind],hint:status(c,kind,date)}
+   return {...base,missing:true,kind,pending:!!c.running[kind],waiting:limited(kind),hint:status(c,kind,date)}
   }
   const [,code,high,low,prob,snow,feel,wind]=info
   const when=normal?.stamp||c.long.stamp
@@ -270,15 +271,23 @@ const weatherAssist=(()=>{
   }
  }
  function active(){return state?.cities.get(page==='sky'?state.chosen:'home')}
+ function longDates(){return state.dates.filter(d=>d>today()+15&&d<=today()+34)}
  function fetchNeeded(c,k){
-  if(k==='long')return !inWindow(c.long,6)||!c.long.days.some(a=>a[0]===today()+16)
+  if(k==='long')return !inWindow(c.long,6)||longDates().some(d=>!c.long.days.some(a=>a[0]===d))
   const v=c.regular
   return !inWindow(v)||!v.days.some(a=>a[0]===today()+15)||
    (c.country!=='KR'&&!v.hours.some(a=>a[0]===now()))
  }
  function requestURL(c,k){
   const shared=c.coords+'&timezone=Asia%2F'+(c.country==='KR'?'Seoul':'Tokyo')+'&wind_speed_unit=ms'
-  if(k==='long')return ensemble+'?'+shared+'&models=gfs05&daily='+longKeys.join(',')+'&forecast_days=35'
+  if(k==='long'){
+   // Only request the weeks beyond the standard forecast. All 31 members
+   // use the same rolling window, regardless of the chosen city or date.
+   const iso=offset=>dateAt((today()+offset)*24).toISOString().slice(0,10)
+   const furthest=Math.max(16,...longDates().map(d=>d-today()))
+   const end=furthest<=22?22:furthest<=29?29:34
+   return ensemble+'?'+shared+'&models=gfs05&daily='+longKeys.join(',')+'&start_date='+iso(16)+'&end_date='+iso(end)
+  }
   return api+'?'+shared+'&daily='+dailyKeys.join(',')+'&forecast_days=16'+
    (c.country==='KR'?'':'&hourly='+hourlyKeys.join(',')+'&forecast_hours=49')+
    (state.dates.some(d=>d<today()&&d>=today()-7)?'&past_days=7':'')
@@ -287,9 +296,29 @@ const weatherAssist=(()=>{
   if(!state||state.cities.get(c.id)!==c||!tabs.length)return
   if(c===active()||page==='plan')refreshWeatherDisplay(c.id)
  }
+ function limited(k){return !!state?.limits[k]&&state.limits[k].end>Date.now()}
+ // One cooldown per endpoint. Switching cities must not repeat requests
+ // while the provider asks us to wait. Only retry views still on screen.
+ async function pauseRequests(current,k,response){
+  const header=response.headers.get('retry-after')||''
+  const reason=String((await response.json().catch(()=>null))?.reason||'')
+  if(current!==state)return
+  const fallback=/day|daily/i.test(reason)?dayMs:/hour/i.test(reason)?hour:65000
+  const wait=/^\d+$/.test(header)?Number(header)*1000:Date.parse(header)-Date.now()
+  const end=Date.now()+Math.max(1000,Number.isFinite(wait)?wait:fallback)
+  if(current.limits[k]?.end>=end)return
+  clearTimeout(current.limits[k]?.timer)
+  const timer=setTimeout(()=>{
+   if(current!==state)return
+   delete current.limits[k]
+   for(const city of current.cities.values())if(city.error[k])delete city.tried[k]
+   if(!document.hidden&&navigator.onLine){refresh();notify(active())}
+  },Math.min(2147483000,end-Date.now()+50))
+  current.limits[k]={end,timer}
+ }
  async function retrieve(c,k,force=false){
   const current=state
-  if(!current||c.running[k]||!navigator.onLine||document.hidden)return
+  if(!current||c.running[k]||!navigator.onLine||document.hidden||limited(k))return
   if(!force&&(!fetchNeeded(c,k)||Date.now()-(c.tried[k]||0)<5*60000))return
   if(force&&!c.error[k]&&Date.now()-(c.tried[k]||0)<2500)return
   c.tried[k]=Date.now();c.error[k]=false
@@ -297,6 +326,7 @@ const weatherAssist=(()=>{
   if(k==='regular')apply(c)
   try{
    const response=await fetch(requestURL(c,k),{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:ctrl.signal})
+   if(response.status===429)await pauseRequests(current,k,response)
    if(!response.ok)throw Error('weather')
    const obj=await response.json()
    if(state!==current||c.running[k]!==ctrl)return
@@ -364,7 +394,7 @@ const weatherAssist=(()=>{
    const home=makeCity(book,'home',name,city,'JP')
    const cities=new Map([['home',home]])
    for(const [id,label,lat,lon,country] of places)cities.set(id,makeCity(book,id,label,coords(lat,lon),country))
-   state={book,origin:city,cities,chosen:'home',period:false}
+   state={book,origin:city,cities,chosen:'home',period:false,limits:{}}
   }
   state.raw=t;state.stamp=stamp;state.slot=now()
   state.source=sourceValues(t)
@@ -380,6 +410,7 @@ const weatherAssist=(()=>{
  }
  function detach(erase=false){
   if(!state)return
+  for(const item of Object.values(state.limits))clearTimeout(item.timer)
   if(erase)tripLink.set('weather-display-v1-'+state.book,'')
   for(const c of state.cities.values()){
    for(const k of ['regular','long']){
@@ -404,7 +435,9 @@ const weatherAssist=(()=>{
  }
  function retry(id,k){
   const c=state?.cities.get(id)
-  if(c&&['long','regular'].includes(k)){retrieve(c,k,true);notify(c)}
+  if(!c||!['long','regular'].includes(k))return
+  if(limited(k))return toast(status(c,k))
+  retrieve(c,k,true);notify(c)
  }
  window.addEventListener('offline',()=>refresh(true))
  window.addEventListener('online',()=>refresh(true))

@@ -2,6 +2,7 @@
 const $=s=>document.querySelector(s),main=$('main'),modal=$('dialog'),head=$('header'),nav=$('nav')
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const paths={
+ clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2',
  plus:'M5 12h14m-7-7v14',
  check:'M4 12l5 5L20 6',
  heart:'M20.6 5.7a5.4 5.4 0 0 0-7.7 0L12 6.6l-.9-.9a5.4 5.4 0 0 0-7.7 7.6L12 21l8.6-7.7a5.4 5.4 0 0 0 0-7.6Z',
