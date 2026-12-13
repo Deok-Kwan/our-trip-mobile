@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 205">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#164699"/><stop offset=".56" stop-color="#498cd6"/><stop offset="1" stop-color="#ffcfab"/></linearGradient>
+<linearGradient id="veil"><stop stop-color="#143c87"/><stop offset="1" stop-color="#143c87" stop-opacity="0"/></linearGradient>
+<g id="tree"><path d="M-1 0h3v-16h-3" fill="#204d89"/><path d="M0-48l12 23H7L18-6H-18l11-19h-5" fill="#205390"/><path d="M0-50l10 21-11-5-8 4M-7-25l-7 12 10-4 6 3" fill="#e6f5ff"/></g>
+<pattern id="snow" width="79" height="69" patternUnits="userSpaceOnUse"><g fill="white" opacity=".8"><circle cx="7" cy="8" r="1.4"/><circle cx="59" cy="26" r=".9"/><circle cx="24" cy="47" r="1"/><circle cx="51" cy="63" r="1.5"/></g></pattern>
+<pattern id="win" width="9" height="10" patternUnits="userSpaceOnUse"><rect width="4" height="5" fill="#ffdc9d" x="2" y="3"/></pattern>
+</defs>
+<rect width="420" height="205" fill="url(#sky)"/><circle cx="370" cy="53" r="27" fill="#ffda9f"/>
+<path d="M0 125L80 89 124 120 200 71 226 92 256 69 309 117 385 78 420 103V205H0" fill="#9bc6ed"/>
+<path d="M145 107L200 71 226 92 256 69 303 112 261 89 261 99 246 87 220 105 196 85 191 95 184 90" fill="#f1f8ff"/>
+<path d="M0 105Q110 93 201 126T420 105V205H0" fill="#457fbd"/>
+<path id="city" d="M150 189V135h28v18h16v-31h25v16h17v-29h29v36h14v-19h32v19h40v-29h23v25h11v-35h35v83" fill="#275699"/>
+<use href="#city" style="fill:url(#win)" opacity=".5"/>
+<g stroke="#b23d37" stroke-width="4" fill="none"><path d="M288 182Q320 136 323 52Q325 136 356 182M322 54V19"/><path stroke-width="2" d="M300 158l39-23-29-23 22-11-14-20 11-9M345 158l-39-23 29-23-22-11 14-20-11-9"/></g>
+<path fill="#db5043" d="M302 80h41l-4 15h-33zM313 49h19v9h-19"/><path fill="#ffdf99" d="M302 83h41v6h-41zM317 32h11v3h-11z"/><path d="M0 181Q72 151 222 165T420 154V205H0" fill="#bce1fd"/>
+<use href="#tree" transform="translate(266 178) scale(.85)"/><use href="#tree" transform="translate(386 185) scale(1.35)"/><use href="#tree" transform="translate(408 192) scale(.9)"/>
+<path d="M0 201Q90 166 243 188T420 178V205H0" fill="#eff8ff"/><rect width="420" height="205" fill="url(#snow)"/><rect width="295" height="205" fill="url(#veil)"/>
+</svg>
