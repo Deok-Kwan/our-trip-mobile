@@ -206,6 +206,24 @@ const familyEditor=(()=>{
    if(valid(c)&&attempt<2)retryRefresh(c,attempt+1)
   },[4000,12000,30000][attempt])
  }
+ async function refreshSavedPlan(c,p,seq,view){
+  const current=()=>valid(c)&&c.planSaveSeq===seq
+  try{
+   await fresh(c,true)
+   if(!current())return
+   let item=match(p)
+   if(!item&&!failed){
+    await wait(1000)
+    if(!current()||c.writing)return
+    await fresh(c,true)
+    if(!current())return
+    item=match(p)
+   }
+   if(!item){if(!c.writing)retryRefresh(c);return}
+   // Leave another tab, day, or editor in place if the user has already moved on.
+   if(!c.writing&&!dialog?.open&&page===view.page&&day===view.day)reveal(item)
+  }catch{if(current()&&!c.writing)retryRefresh(c)}
+ }
  async function savePlan(ui,p,op){
   const c=active
   const {d,progress,warn}=ui
@@ -222,20 +240,12 @@ const familyEditor=(()=>{
    if(!valid(c))return
    if(r.preview||!Number.isInteger(r.row)||r.row<5||r.zone!=='plan')throw Error('service')
    confirmed=true
-   progress('저장 완료 · 목록 갱신 중')
-   await fresh(c,true)
-   if(!valid(c))return
-   let item=match(p)
-   if(!item&&!failed){await wait(1000);await fresh(c,true);item=match(p)}
-   if(!valid(c))return
+   const seq=c.planSaveSeq=(c.planSaveSeq||0)+1
+   const view={page,day}
+   // A successful sheet write does not have to wait for the workbook download.
    d.close()
-   if(item) {
-    reveal(item)
-    toast(p.action==='edit'?'일정 변경을 공유 시트에 저장했어요':'일정을 공유 시트에 추가했어요')
-   }else{
-    retryRefresh(c)
-    toast('공유 시트에 저장됐어요. 목록을 다시 불러올게요.')
-   }
+   toast(p.action==='edit'?'일정 변경을 공유 시트에 저장했어요':'일정을 공유 시트에 추가했어요')
+   void refreshSavedPlan(c,p,seq,view)
   }catch(err){
    if(!valid(c))return
    progress()
