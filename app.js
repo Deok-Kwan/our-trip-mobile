@@ -34,15 +34,78 @@ function popup(heading,html){
  if(!modal.open)modal.showModal()
  modal.scrollTop=0
 }
+function media(c){
+ const url=c.photo||c.link
+ if(!/^https:\/\//i.test(url))return ''
+ let u
+ try{u=new URL(url)}catch{return ''}
+ const host=u.hostname.replace(/^(www\.|m\.)/,'')
+ const parts=u.pathname.split('/').filter(Boolean)
+ const video=host==='youtu.be'?parts[0]:['youtube.com','youtube-nocookie.com'].includes(host)?u.searchParams.get('v')||(['shorts','live','embed'].includes(parts[0])?parts[1]:''):''
+ const label=esc(c.v&&!c.v.startsWith('http')?c.v.replace(/[↗›〉]/g,'').trim():'')
+ if(/^[\w-]{11}$/.test(video||'')){
+  const raw=u.searchParams.get('start')||u.searchParams.get('t')||'0'
+  const start=Number.parseInt(raw,10)||0
+  return '<figure class="clip">'+(label?'<figcaption>'+label+'</figcaption>':'')+'<iframe loading="lazy" title="'+(label||'YouTube 영상')+'" src="https://www.youtube-nocookie.com/embed/'+video+'?playsinline=1&amp;start='+start+'" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe></figure>'
+ }
+ if(/\.(mp4|webm|m4v|mov)$/i.test(u.pathname))return '<video controls playsinline preload="metadata" src="'+esc(url)+'"></video>'
+ if(c.photo||/\.(jpe?g|png|gif|webp|avif)$/i.test(u.pathname)){
+  const caption=label.replace(/크게 보기/g,'').trim()
+  return '<figure class="inline-photo" data-tab="'+esc(c.photo?tabs.find(t=>t.cells[c.ref]===c)?.name:'')+'" data-ref="'+esc(c.ref)+'">'+(caption?'<figcaption>'+caption+'</figcaption>':'')+btn('image:'+url,'<img loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="'+(caption||'장소 사진')+'" src="'+esc(url)+'">','photo')+'<small hidden>'+icon('pin')+' 원본 사진을 표시할 수 없어요.</small></figure>'
+ }
+ return ''
+}
+const sheetImages=new Map()
+async function renderedPhotos(name){
+ const root=orig().replace('/edit','/htmlview')
+ const read=async url=>{
+  const r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer'})
+  if(!r.ok)throw Error('sheet image')
+  return r.text()
+ }
+ const list=await read(root)
+ const match=Array.from(list.matchAll(/items\.push\(\{name:\s*"([^"]+)",\s*pageUrl:[^}]+?gid:\s*"(\d+)"/g)).find(x=>x[1]===name)
+ if(!match)return {}
+ const source=await read(root+'/sheet?headers=true&gid='+match[2])
+ const template=document.createElement('template')
+ template.innerHTML=source
+ const map={}
+ for(const row of template.content.querySelectorAll('tr')){
+  const n=Number(row.querySelector('th')?.textContent)
+  if(!n)continue
+  let col=0
+  for(const td of row.querySelectorAll('td:not(.freezebar-cell)')){
+   const src=td.querySelector('img')?.getAttribute('src')
+   if(src&&/^https:\/\/[a-z0-9.-]+\.googleusercontent\.com\//i.test(src))map[String.fromCharCode(65+col)+n]=src
+   col+=td.colSpan||1
+  }
+ }
+ return map
+}
+document.addEventListener('error',async e=>{
+ const f=e.target.closest?.('.inline-photo')
+ if(!f)return
+ const image=e.target,button=f.querySelector('.photo')||f
+ if(f.dataset.tab&&!image.dataset.fallback){
+  image.dataset.fallback='true'
+  const name=f.dataset.tab
+  if(!sheetImages.has(name))sheetImages.set(name,renderedPhotos(name).catch(()=>({})))
+  const src=(await sheetImages.get(name))[f.dataset.ref]
+  if(src&&f.isConnected){image.src=src;if(button!==f)button.dataset.a='image:'+src;return}
+ }
+ if(button===f){image.hidden=true;return}
+ button.hidden=true;f.querySelector('small').hidden=false
+},true)
 function field(c,copy=false){
  if(!c)return ''
+ const embedded=media(c)
+ if(embedded)return embedded+(c.note?'<small class="note">'+esc(c.note)+'</small>':'')
  let body=esc(c.v)
  if(c.checked!==undefined)body=(c.checked?'☑ ':'☐ ')+body
  if(c.link&&c.link.startsWith(orig())&&page!=='raw'&&c.link.includes('range=A72'))body=btn('delay',body,'text')
  else if(c.link)body=anchor(c.link,(body&&body!==esc(c.link)?body:'링크 열기')+' ↗')
  if(c.loc&&!c.link)body=btn('internal:'+c.loc,body||'시트 이동','text')
  if(c.img)body+=btn('image:'+c.img,'<img src="'+esc(c.img)+'" alt="안내 사진 '+c.n+'" loading="lazy">','photo')
- if(c.photo)body+=btn('remote:'+c.photo,'사진 보기 '+icon('arrow'),'text')
  if(c.note)body+='<small class="note">'+esc(c.note)+'</small>'
  if(copy&&c.v)body+=btn('copy:'+c.v,icon('copy'),'copy','복사')
  return body
@@ -69,6 +132,32 @@ function daysLeft(){
  const diff=(Date.UTC(+start[1],start[2]-1,+start[3])-Date.parse(localDate()))/86400000
  return diff>0?'D−'+diff:diff===0?'D-DAY':-diff<groups().length?'여행 중':'여행 기록'
 }
+function boarding(r){
+ const end=c=>{
+ const val=V(r,c),time=val.match(/\d{1,2}:\d{2}/)?.[0]||''
+ return '<div><b>'+esc(val.replace(time,'').trim())+'</b><strong>'+esc(time)+'</strong></div>'
+ }
+ return '<article class="boarding '+(V(r,'A')==='귀국'?'inbound':'')+'"><div class="passhead">'+icon('plane')+'<b>'+esc(V(r,'A'))+' · '+esc(V(r,'D'))+'</b><span>'+esc(V(r,'B'))+'</span></div><div class="airports">'+end('E')+'<div class="airpath"><i></i>'+icon('plane')+'<i></i></div>'+end('G')+'</div><div class="passfoot">'+icon('ticket')+'<b>탑승 · 수속</b> '+esc(V(r,'I'))+'</div></article>'
+}
+function lodging(r){
+ const car=V(r,'A')==='렌터카'
+ return '<article class="stay"><div class="stayhead">'+icon(car?'car':'bed')+' '+esc(V(r,'A'))+'<span>'+esc(V(r,'B'))+'</span></div><h3>'+esc(V(r,'D'))+'</h3><div class="idline"><small>예약번호</small><b>'+field(r.G)+'</b>'+(V(r,'G')&&!V(r,'G').includes('없음')?btn('copy:'+V(r,'G'),icon('copy'),'copy','예약번호 복사'):'')+'</div><p>'+field(r.I)+'</p>'+(car?btn('page:car','수령 · 반납 안내 '+icon('arrow'),'text'):'')+'</article>'
+}
+function gallery(rows){
+ const photos=rows.filter(r=>r.H?.photo||r.H?.img)
+ if(!photos.length)return ''
+ return '<div class="gallery">'+photos.map(r=>'<button type="button" data-a="jump:spot'+r.H.n+'" class="inline-photo" data-tab="'+esc(tab('행사·가볼 곳')?.name)+'" data-ref="'+r.H.ref+'"><img loading="lazy" referrerpolicy="no-referrer" alt="" src="'+esc(r.H.photo||r.H.img)+'"><span>'+esc(V(r,'G'))+'</span></button>').join('')+'</div>'
+}
+function spark(hours){
+ if(!hours.length)return ''
+ const t=hours.map(r=>r.Q?.num??0),lo=Math.min(...t),hi=Math.max(...t)
+ const points=t.map((v,i)=>[8+i*304/(hours.length-1||1),17+(hi-v)*43/(hi-lo||1)])
+ const line='M'+points.map(x=>x.join(' ')).join(' L')
+ const ticks=[...new Set([0,6,12,18,hours.length-1])].filter(i=>points[i])
+ const labels=ticks.map(i=>'<text font-size="10" fill="#567687" x="'+points[i][0]+'" y="82" text-anchor="middle">'+esc(V(hours[i],'O').slice(-5,-3))+'</text>').join('')
+ const dots=[...new Set([t.indexOf(lo),t.indexOf(hi)])].map(i=>'<circle cx="'+points[i][0]+'" cy="'+points[i][1]+'" r="3.5" fill="white" stroke="#008780" stroke-width="2"/><text font-size="11" font-weight="700" fill="#006b67" x="'+Math.max(16,Math.min(303,points[i][0]))+'" y="'+(points[i][1]-7)+'" text-anchor="middle">'+t[i]+'°</text>').join('')
+ return '<svg class="spark" viewBox="0 0 320 88" role="img" aria-label="하루 기온 추이"><defs><linearGradient id="sparkfill" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#58cebc" stop-opacity=".46"/><stop offset="1" stop-color="#58cebc" stop-opacity=".06"/></linearGradient></defs><path d="'+line+' L312 69 H8 Z" fill="url(#sparkfill)"/><path d="'+line+'" stroke="#008780" stroke-width="2.5"/>'+dots+labels+'</svg>'
+}
 function plan(){
  const t=trip(),days=groups()
  if(!days.length)return t?full(t):allTabs()
@@ -77,11 +166,11 @@ function plan(){
  const nearby=[...places(0),...places(1)].filter(p=>date&&md(V(p,'A'))===date)
  return '<section class="hero"><div><b>'+esc(daysLeft())+'</b> '+esc(V(t.rows[1],'I'))+'</div><h1>'+esc(V(t.rows[1],'A'))+'</h1><p>'+esc(V(t.rows[1],'E'))+'</p></section>'+
  '<div class="days">'+days.map(({r},i)=>btn('day:'+i,esc(V(r,'A'))+'<strong>'+esc((md(V(r,'B'))||V(r,'B')).split('/').at(-1))+'</strong>'+esc(V(r,'B').match(/[월화수목금토일]/)?.[0]||''),i===day?'chosen':'')).join('')+'</div>'+
- '<div class="route"><h2>'+esc(V(r,'D'))+'</h2><div>'+icon('bed')+esc(V(r,'G'))+'</div></div>'+
- (w?btn('page:sky',icon('cloud')+esc(w.date.split('·')[0]+'  '+w.desc+'   '+w.lo+' / '+w.hi)+icon('arrow'),'weather'):'')+
- '<div class="timeline">'+events.map(row=>{
+ '<div class="route"><h2>'+V(r,'D').split('→').map(esc).join('<i>→</i>')+'</h2><div>'+icon('bed')+esc(V(r,'G'))+'</div></div>'+
+ (w?btn('page:sky',wxSymbol(w.code)+'<span>'+esc(w.label+' · '+w.desc)+'<small>'+esc(w.rain+'   '+w.snow)+'</small></span><strong><i>'+esc(w.hi)+'</i> '+esc(w.lo)+'</strong>'+icon('arrow'),'weather'):'')+
+ gallery(nearby)+'<div class="timeline">'+events.map(row=>{
  const kind=V(row,'A'),ico=({항공:'plane',이동:'car',렌터카:'car',숙소:'bed',공항:'ticket'})[kind]||'pin'
- return '<div class="event"><div class="time">'+esc(V(row,'B'))+'<small>'+esc(V(row,'C'))+'</small></div><span class="dot '+ico+'">'+icon(ico)+'</span><article><small>'+esc(kind)+'</small><h3>'+esc(V(row,'D'))+'</h3><p>'+esc(V(row,'G'))+'</p>'+(V(row,'I')?'<aside>'+esc(V(row,'I'))+'</aside>':'')+(kind==='렌터카'?btn('page:car','수령 안내 보기 '+icon('arrow'),'text'):['항공','숙소'].includes(kind)?btn('page:book','예약 정보 '+icon('arrow'),'text'):'')+'</article></div>'
+ return '<div class="event ev-'+ico+'"><div class="time">'+esc(V(row,'B'))+'<small>'+esc(V(row,'C'))+'</small></div><span class="dot '+ico+'">'+icon(ico)+'</span><article><small>'+esc(kind)+'</small><h3>'+esc(V(row,'D'))+'</h3><p>'+esc(V(row,'G'))+'</p>'+(V(row,'I')?'<aside>'+esc(V(row,'I'))+'</aside>':'')+(kind==='렌터카'?btn('page:car','수령 안내 보기 '+icon('arrow'),'text'):['항공','숙소'].includes(kind)?btn('page:book','예약 정보 '+icon('arrow'),'text'):'')+'</article></div>'
  }).join('')+'</div>'+(nearby.length?title('이날 가볼 곳',nearby.length+'곳')+nearby.map(placeCard).join(''):'')+
  rawButton(t)
 }
@@ -89,12 +178,15 @@ function values(r,cols,copy=false){return cols.split('').map(k=>field(r?.[k],cop
 function bookings(){
  const t=tab('예약 정보')
  if(!t)return allTabs()
- let labels={},s=0,html=title(t.name)
+ let labels={},s=0,html=title(t.name)+'<div class="booknav">'+['항공','탑승자','숙박 · 차','체크리스트'].map((l,i)=>btn('jump:bk'+(i+1),icon(['plane','ticket','bed','calendar'][i])+l)).join('')+'</div>'
  for(const n of t.nums){
  const r=t.rows[n]
- if(n===1){html+='<p>'+values(r,'AE')+'</p>';continue}
- if(r.A?.num&&r.B&&!r.D&&r.E){s++;html+=title(V(r,'B'))+'<p>'+field(r.E)+'</p>';labels={};continue}
+ if(n===1)continue
+ if(r.A?.num&&r.B&&!r.D&&r.E){s++;html+='<div id="bk'+s+'" class="bkheader"><em>'+s+'</em><h2>'+esc(V(r,'B'))+'</h2></div><p>'+field(r.E)+'</p>';labels={};continue}
  if(['구분','순번','완료'].includes(V(r,'A'))){labels=r;continue}
+ if(s===1&&r.E&&r.G){html+=boarding(r);continue}
+ if(s===3){html+=lodging(r);continue}
+ if(s===4&&r.A?.checked!==undefined){html+='<article class="todo"><span>'+(r.A.checked?'✓':'')+'</span><div><small>'+field(r.B)+'</small><b>'+field(r.D)+'</b><p>'+field(r.I)+'</p></div></article>';continue}
  const passenger=s===2&&n!==7
  const body=Object.values(r).map(c=>'<div class="pair"><small>'+esc(V(labels,c.col))+'</small><div>'+field(c,(n===7&&c.col==='C'||passenger&&c.col==='D'||s===3&&c.col==='G'))+'</div></div>').join('')
  html+=passenger||n===7?'<details class="card"><summary>'+esc(n===7?V(r,'A'):'탑승자 '+V(r,'A')+' · 항공권 보기')+'</summary>'+body+'</details>':'<article>'+body+(V(r,'A')==='렌터카'?btn('page:car','수령 · 반납 안내','text'):'')+'</article>'
@@ -106,15 +198,16 @@ function car(){
  if(!t)return allTabs()
  const labels=['수령','반납','준비물','지연 대응']
  const phone=V(t.rows[3],'A').match(/\+\d[\d-]+/)?.[0]
- const html=title('렌터카 안내')+menu(labels,section,'section')+(phone&&[0,3].includes(section)?'<a class="wide" href="tel:'+phone.replace(/-/g,'')+'">영업소 전화 · '+phone+'</a>':'')
+ const html='<div class="drivehead">'+icon('car')+'<h2>렌터카 안내</h2><span>'+esc(V(t.rows[1],section===1?'G':'A').split('|')[0])+'</span></div>'+menu(labels,section,'section')+(phone&&[0,3].includes(section)?'<a class="wide" href="tel:'+phone.replace(/-/g,'')+'">영업소 전화 · '+phone+'</a>':'')
  const range=[[1,53],[1,23],[54,71],[72,100]][section]
  let out=''
  for(const n of t.nums.filter(n=>n>=range[0]&&n<=range[1])){
  const r=t.rows[n],items=Object.values(r).filter(c=>section===1?c.col>='G':section!==0||c.col<'G'&&(c.col!=='E'||n!==1))
  if(!items.length)continue
+ if(section===0&&n>4&&items.length===1&&items[0].link&&/\.(jpg|jpeg|png)$/i.test(items[0].link))continue
  const start=section===0?n===1||r.A?.img||r.C?.num:section===1?[1,4,8,12,18].includes(n):[54,60,67,72,75,80,88,93].includes(n)
  if(start||!out)out+=(out?'</article>':'')+'<article>'
- out+='<div class="'+(start?'lead':'line')+'">'+items.map(c=>field(c,!!(c.v&&(/[ぁ-んァ-ン]/.test(c.v)||n===81)))).join(' ')+'</div>'
+ out+='<div class="'+(start?'lead':'line')+'">'+items.map(c=>c.col==='C'&&c.num&&section===0?'<em class="step">'+esc(c.v)+'</em>':field(c,!!(c.v&&(/[ぁ-んァ-ン]/.test(c.v)||n===81)))).join(' ')+'</div>'
  }
  return html+'<div class="rental">'+out+'</article></div>'+rawButton(t)
 }
@@ -124,8 +217,9 @@ function places(i){
 }
 function placeCard(r){
  const t=tab('식당')?.rows[Object.values(r)[0]?.n]===r?tab('식당'):tab('행사·가볼 곳')
- return '<article class="place"><small>'+esc([V(r,'A'),V(r,'E'),V(r,'F'),r.C?.checked?'♥ 찜':''].filter(Boolean).join(' · '))+'</small><h3>'+field(r.G)+'</h3><p>'+field(r.B)+'</p>'+
- Object.values(r).filter(c=>c.col>='H'||c.col==='D').map(c=>'<div class="pair"><small>'+esc(V(t?.rows[4],c.col))+'</small><div>'+field(c)+'</div></div>').join('')+'</article>'
+ return '<article id="spot'+Object.values(r)[0]?.n+'" class="place"><small>'+esc([V(r,'A'),V(r,'E'),V(r,'F'),r.C?.checked?'♥ 찜':''].filter(Boolean).join(' · '))+'</small><h3>'+field(r.G)+'</h3><p>'+field(r.B)+'</p>'+
+ Object.values(r).filter(c=>c.col>='H'&&media(c)).map(c=>field(c)).join('')+
+ Object.values(r).filter(c=>(c.col>='H'||c.col==='D')&&!media(c)).map(c=>'<div class="pair"><small>'+esc(V(t?.rows[4],c.col))+'</small><div>'+field(c)+'</div></div>').join('')+'</article>'
 }
 function explore(){
  const t=tab(sub?'식당':'행사·가볼 곳'),a=places(sub),areas=[...new Set(a.map(r=>V(r,'E')).filter(Boolean))]
@@ -134,23 +228,61 @@ function explore(){
  return title('둘러보기',list.length+'곳')+menu(['행사 · 가볼 곳','식당'],sub,'sub')+'<div class="chips">'+btn('star','♥ 찜',star?'chosen':'')+['',...areas].map(v=>btn('area:'+v,esc(v||'전체'),filter===v?'chosen':'')).join('')+'</div>'+
  (list.map(placeCard).join('')||'<article><h3>'+(a.length?'조건에 맞는 장소가 없어요':'아직 등록한 곳이 없어요')+'</h3><p>공유 시트의 '+esc(t.name)+' 탭에 추가하면 다음 동기화 때 표시됩니다.</p>'+anchor(orig(),'공유 시트 열기 ↗')+'</article>')+rawButton(t)
 }
+function wxSymbol(code,night=false){
+ const t=weather(),row=t?.nums.find(n=>t.rows[n].K?.num===code)
+ const url=V(t?.rows[row],'M')
+ const fallback=code===0?(night?'🌙':'☀️'):code<3?(night?'🌙':'🌤️'):code===3?'☁️':code<=48?'🌫️':code>=95?'⛈️':(code>=71&&code<=77||code===85||code===86)?'🌨️':'🌧️'
+ return '<span class="symbol"><span>'+fallback+'</span>'+(!night||code>2?/^https:\/\//.test(url)?'<img src="'+esc(url)+'" alt="" decoding="async">':'':'')+'</span>'
+}
+document.addEventListener('load',e=>{
+ if(e.target.matches?.('.symbol img'))e.target.parentNode.classList.add('loaded')
+},true)
+document.addEventListener('error',e=>{if(e.target.matches?.('.symbol img'))e.target.remove()},true)
+const bounded=x=>Math.min(100,Math.max(0,Number(x)||0))
 function forecast(){
  const rows=weather()?.rows,a=[]
  if(!rows)return a
  for(const n of [4,15])for(const k of 'BEHKNQT'){
-  const v=i=>V(rows[n+i],k)
-  if(v(0))a.push({date:v(0),desc:v(4),hi:v(6),lo:V(rows[n+6],String.fromCharCode(k.charCodeAt(0)+1)),rain:v(7),snow:v(9)})
+  const v=i=>V(rows[n+i],k),raw=rows[57+a.length]
+  const flag=v(0).split('·')[1]?.trim()||''
+  if(v(0))a.push({date:v(0),label:v(0).split('·')[0].trim(),flag,desc:v(4),hi:v(6),lo:V(rows[n+6],String.fromCharCode(k.charCodeAt(0)+1)),rain:v(7),snow:v(9),prob:bounded(raw?.E?.num),code:raw?.B?.num,raw})
  }
  return a
+}
+function dayWeather(o,i){
+ return btn('forecast:'+i,'<span class="wxdate">'+esc(o.label)+(o.flag?' <em>'+esc(o.flag)+'</em>':'')+'</span><span class="wxbody">'+wxSymbol(o.code)+'<b>'+esc(o.desc)+'</b></span><span class="degrees"><b><small>최고</small>'+esc(o.hi)+'</b><b><small>최저</small>'+esc(o.lo)+'</b></span><span class="raintext">'+esc(o.rain.replace(/강수\s*/,'').trim())+'</span><span class="rainbar"><i style="width:'+o.prob+'%"></i></span><span class="snowtext">'+esc(o.snow.replace(/강설\s*/,'').trim())+'</span>','wxday '+(o.flag==='오늘'?'today':o.flag?'travel':''))
+}
+function forecastDetail(o){
+ popup(o.date,'<div class="focuswx">'+wxSymbol(o.code)+'<h2>'+esc(o.desc)+'</h2><div class="degrees"><b>최고 '+esc(o.hi)+'</b><b>최저 '+esc(o.lo)+'</b></div></div><div class="wxstats">'+[o.rain,o.snow,'최저 체감 '+V(o.raw,'G')+'°','최대 풍속 '+V(o.raw,'H')+' m/s'].map(v=>'<div>'+esc(v)+'</div>').join('')+'</div>')
+}
+function hourChart(hours){
+ const temps=hours.map(r=>r.Q?.num).filter(Number.isFinite)
+ if(!temps.length)return '<p>시간별 예보 갱신 대기 중</p>'
+ const min=Math.min(...temps),max=Math.max(...temps),w=hours.length*50,peak=Math.max(0.1,...hours.map(r=>r.T?.num||0))
+ const pts=hours.map((r,i)=>[25+i*50,17+59*(max-(r.Q?.num??min))/(max-min||1)])
+ const path='M0 '+pts[0][1]+' L'+pts.map(p=>p.join(' ')).join(' L')+' H'+w
+ const line='<svg class="curve" viewBox="0 0 '+w+' 96" role="img" aria-label="24시간 기온 변화"><defs><linearGradient id="fill" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#4bd6c0" stop-opacity=".5"/><stop offset="1" stop-color="#e2f9f5" stop-opacity=".15"/></linearGradient></defs><path fill="url(#fill)" d="'+path+' V96 H0Z"/><path fill="none" stroke="#00847f" stroke-width="3" d="'+path+'"/>'+pts.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="4" fill="#fff" stroke="#00847f" stroke-width="2"/>'+(i===temps.indexOf(min)||i===temps.indexOf(max)?'<text x="'+x+'" y="'+(y>50?y+16:y-7)+'" text-anchor="middle" font-size="12" fill="#00675e" font-weight="700">'+temps[i]+'°</text>':'')).join('')+'</svg>'
+ const row=(label,cls,fn)=>'<div class="wxrow '+cls+'"><b>'+label+'</b>'+hours.map((r,i)=>'<span>'+fn(r,i)+'</span>').join('')+'</div>'
+ return '<div class="hourpan" tabindex="0" aria-label="좌우로 넘기는 시간별 날씨">'+
+ row('현지 시각','clocks',(r,i)=>i===0?'지금':V(r,'O').slice(-5,-3)==='00'?'내일 0시':esc(V(r,'O').slice(-5,-3))+'시')+
+ row('날씨','houricons',r=>wxSymbol(r.P?.num,r.V?.num===0))+
+ '<div class="wxrow plot"><b><span>최고<br>'+max+'°</span><span>최저<br>'+min+'°</span></b>'+line+'</div>'+
+ row('기온 °C','temprow',r=>esc(V(r,'Q')))+row('체감 °C','feelrow',r=>esc(V(r,'R')))+
+ row('강수 %','wetrow',r=>'<i style="height:'+bounded(r.S?.num)+'%"></i>'+esc(V(r,'S')))+
+ row('강설 cm','snowrow',r=>'<i style="height:'+bounded((r.T?.num||0)/peak*100)+'%"></i>'+esc(V(r,'T')))+
+ '</div>'
 }
 function sky(){
  const t=weather()
  if(!t)return allTabs()
- const r=t.rows,w=forecast(),hours=t.nums.filter(n=>n>=57&&r[n].O?.num).slice(0,24),codes=new Map(t.nums.filter(n=>r[n].K?.num!=null).map(n=>[V(r[n],'K'),V(r[n],'L')]))
- const live=[38,45,51].map(n=>values(r[n],'AL')).join('<br>')
- return title(t.name,'시트 기준')+'<p>'+values(r[28],'GP')+'</p><div class="hours">'+hours.map(n=>{
- const x=r[n];return '<article><small>'+esc(V(x,'O').slice(-5))+'</small><strong>'+esc(V(x,'Q'))+'°</strong>'+esc(codes.get(V(x,'P'))||'')+'<small>체감 '+esc(V(x,'R'))+'°<br>강수 '+esc(V(x,'S'))+'%<br>눈 '+esc(V(x,'T'))+' cm</small></article>'
- }).join('')+'</div><article>'+values(r[37],'DJP')+'</article>'+title('일별 예보','최저 / 최고')+'<article>'+w.map(o=>'<div class="daily"><div>'+esc(o.date)+'<small>'+esc(o.rain+' · '+o.snow)+'</small></div><div>'+esc(o.desc)+'</div><b>'+esc(o.lo)+' / '+esc(o.hi)+'</b></div>').join('')+'</article><p>'+values(r[26],'AE')+'<br>'+values(r[27],'A')+'</p>'+title('라이브 카메라')+'<article class="live">'+live+'</article>'+rawButton(t)
+ const r=t.rows,w=forecast(),hours=t.nums.filter(n=>n>=57&&r[n].O?.num).slice(0,24).map(n=>r[n])
+ const current=hours[0],info=V(r[28],'P').split('/'),desc=(info[1]||'').trim().replace(/-?\d+(\.\d+)?°$/,'').trim()
+ const live=[45,51].map(n=>['A','L'].map(k=>field(r[n]?.[k])).join('')).join('')
+ const hero='<section class="wxhero"><div class="wxtop"><b>'+esc(t.name)+'</b><small>'+esc(info[0])+' · 일본 현지</small></div><div class="now">'+wxSymbol(current?.P?.num,current?.V?.num===0)+'<strong>'+esc(V(current,'Q')||'–')+'°</strong><div><b>'+esc(desc)+'</b><small>체감 '+esc(V(current,'R'))+'°</small></div></div><div class="wxfooter"><span>강수 <b>'+esc(V(current,'S'))+'%</b></span><span>강설 <b>'+esc(V(current,'T'))+' cm</b></span><span>바람 <b>'+esc(V(current,'U'))+' m/s</b></span></div></section>'
+ const shortcuts='<div class="wxnav">'+btn('jump:daily','14일 예보')+btn('jump:hourly','시간별 그래프')+btn('jump:live','<i></i> 라이브')+'</div>'
+ return hero+shortcuts+'<section id="daily"><div class="title"><h2>14일 예보</h2>'+btn('overview','한눈에 보기 '+icon('grid'),'text')+'</div><div class="wxgrid">'+w.map(dayWeather).join('')+'</div><div class="wxhint">'+btn('wxscroll:0','‹ 첫 주')+'<small>날짜를 누르면 상세 예보가 열려요</small>'+btn('wxscroll:1','둘째 주 ›')+'</div></section>'+
+ '<section id="hourly"><div class="title"><h2>시간별 예보</h2><small>좌우로 넘겨 보세요 →</small></div><div class="chart"><div class="charttop">'+esc(V(r[28],'G'))+'</div>'+spark(hours)+hourChart(hours)+'</div><div class="snowplan"><b>❄ 강설 예상 시각</b>'+['D','J','P'].map(k=>'<div>'+esc(V(r[37],k))+'</div>').join('')+'</div></section>'+
+ '<section id="live"><div class="title"><h2>라이브 카메라</h2>'+btn('livegrid','모아 보기 '+icon('grid'),'text')+'</div><div class="live">'+live+'</div></section><p class="source">'+values(r[26],'AE')+'<br>'+values(r[27],'A')+'</p>'+rawButton(t)
 }
 function allTabs(){return title('전체 시트')+tabs.map(t=>btn('raw:'+t.index,icon('grid')+esc(t.name)+' '+icon('arrow'),'wide')).join('')}
 function connect(){
@@ -166,14 +298,16 @@ function bar(){
 }
 function render(reset=false){
  bar()
- const pos=main.querySelector('.hours')?.scrollLeft||0
+ const pos=['.hourpan','.wxgrid','.chips','.days'].map(sel=>[sel,main.querySelector(sel)?.scrollLeft||0])
+ const mini=get('mini')!=='0'
  main.innerHTML=(tabs.length&&(failed||!saved)?'<div class="warn">'+(failed?'동기화 실패 · '+dateString(stamp)+' 저장본을 보고 있어요.':'기기 저장을 사용할 수 없어요. 온라인에서 이용하세요.')+'</div>':'')+
  (!tabs.length?connect():({plan,book:bookings,car,find:explore,sky,all:allTabs,raw:()=>title(tabs[selected]?.name||'전체')+btn('page:all','모든 탭','text')+(tabs[selected]?full(tabs[selected]):allTabs())})[page]())
- if(main.querySelector('.hours'))main.querySelector('.hours').scrollLeft=pos
+ if(!reset)for(const [sel,x] of pos)if(main.querySelector(sel))main.querySelector(sel).scrollLeft=x
+ if(mini&&$('.wxgrid')){$('.wxgrid').classList.add('mini');$('[data-a="overview"]').textContent='크게 보기'}
  if(reset)window.scrollTo(0,0)
 }
 function settings(){
- popup('우리 여행','<article><b>최근 동기화 · '+esc(dateString(stamp))+'</b><p>'+(saved?'이 기기에 시트와 삽입 사진 저장됨':'기기 저장 실패')+'<br>'+(navigator.serviceWorker?.controller?'오프라인 실행 준비 완료':'오프라인 실행 미확인')+'<br>앱을 보는 동안 5분마다 확인합니다. 변경은 원본에서 해주세요. 외부 링크와 웹 사진에는 인터넷이 필요합니다.</p>'+btn('sync','지금 동기화','primary')+anchor(orig(),'원본 시트에서 수정 ↗','wide')+'</article>'+install()+allTabs()+'<p>연결을 해제하면 이 앱에 저장한 여행 정보가 삭제됩니다. 원본 시트는 유지됩니다.</p>'+btn('forget','이 기기에서 연결 해제','wide'))
+ popup('우리 여행','<article><b>최근 동기화 · '+esc(dateString(stamp))+'</b><p>'+(saved?'이 기기에 시트와 삽입 사진 저장됨':'기기 저장 실패')+'<br>'+(navigator.serviceWorker?.controller?'오프라인 실행 준비 완료':'오프라인 실행 미확인')+'<br>앱을 보는 동안 5분마다 확인합니다. 변경은 원본에서 해주세요. 웹 사진, 지도, YouTube 영상은 인터넷이 필요합니다.</p>'+btn('sync','지금 동기화','primary')+anchor(orig(),'원본 시트에서 수정 ↗','wide')+'</article>'+install()+allTabs()+'<p>연결을 해제하면 이 앱에 저장한 여행 정보가 삭제됩니다. 원본 시트는 유지됩니다.</p>'+btn('forget','이 기기에서 연결 해제','wide'))
 }
 function search(q){
  const out=$('#results'),key=q.trim().toLowerCase()
@@ -201,7 +335,7 @@ function show(data){
  stamp=data.stamp
  if(next===signature){dispose(parsed);return false}
  const first=!tabs.length
- dispose(tabs);tabs=parsed;signature=next
+ sheetImages.clear();dispose(tabs);tabs=parsed;signature=next
  if(first){day=Math.max(0,groups().findIndex(d=>md(V(d.r,'B'))===md(localDate())))}
  return true
 }
@@ -230,18 +364,22 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('button[data-a]')
  if(!b)return
  const [a,...rest]=b.dataset.a.split(':'),v=rest.join(':')
+ if(a==='forecast')return forecastDetail(forecast()[+v])
+ if(a==='jump')return document.getElementById(v)?.scrollIntoView({behavior:'smooth',block:'start'})
+ if(a==='overview'){const mini=$('.wxgrid').classList.toggle('mini');b.textContent=mini?'크게 보기':'한눈에 보기';set('mini',mini?'1':'0');return}
+ if(a==='livegrid'){b.textContent=$('.live').classList.toggle('compact')?'크게 보기':'모아 보기';return}
+ if(a==='wxscroll')return $('.wxgrid').scrollTo({left:+v?$('.wxgrid').scrollWidth:0,behavior:'smooth'})
  if(a==='close')return modal.close()
  if(a==='copy'){try{await navigator.clipboard.writeText(v);if(modal.open)b.textContent='복사 완료';else toast('복사했어요')}catch{popup('길게 눌러 복사','<p>'+esc(v)+'</p>')}return}
  if(a==='menu')return settings()
  if(a==='search'){popup('전체 검색','<input id="query" type="search" placeholder="장소, 항공편, 예약 정보" aria-label="검색어"><div id="results"></div>');$('#query').oninput=e=>search(e.target.value);$('#query').focus();return search('')}
- if(a==='remote'&&v.startsWith('https://'))return popup('장소 사진','<img class="zoom" referrerpolicy="no-referrer" src="'+esc(v)+'" alt="웹 사진을 불러오지 못하면 아래 링크로 확인하세요.">'+anchor(v,'사진 원본 열기 ↗','wide'))
  if(a==='image')return popup('안내 사진','<img class="zoom" src="'+esc(v)+'" alt="확대 사진">')
  if(a==='forget')return popup('연결을 해제할까요?',btn('clear','저장 정보 삭제','primary')+btn('close','취소','wide'))
  if(a==='internal'){const t=tabs.find(x=>v.includes(x.name));if(t){selected=t.index;page='raw'}else return window.open(orig()+'#'+v,'_blank','noopener')}
  if(a==='clear'){
-  epoch++;busy=false
+  epoch++;busy=false;set('id','')
   try{await storage('delete')}catch{if(saved)return popup('삭제 실패','브라우저 설정에서 사이트 데이터를 삭제하세요.')}
-  set('id','');id=null;dispose(tabs);tabs=[];signature='';failed=saved=false;page='plan';history.replaceState(null,'',location.href.split('#')[0])
+  set('id','');id=null;sheetImages.clear();dispose(tabs);tabs=[];signature='';failed=saved=false;page='plan';history.replaceState(null,'',location.href.split('#')[0])
  }
  if(a==='connect'){
  const next=idFrom($('#url').value)
@@ -262,7 +400,10 @@ document.addEventListener('click',async e=>{
  render(true)
 })
 async function init(){
- if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>toast('오프라인 앱 설치 실패'))
+ if('serviceWorker' in navigator&&location.protocol!=='file:'){
+  if(navigator.serviceWorker.controller)navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload(),{once:true})
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>toast('오프라인 앱 설치 실패'))
+ }
  try{db=await openDB();const cache=await storage('get');if(cache&&(!id||id===cache.id)){id=cache.id;show(cache);saved=true}}catch{}
  if(id)sync()
  render()

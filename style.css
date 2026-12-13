@@ -101,3 +101,183 @@ button.text{text-align:left;white-space:pre-line}
 .line a{display:inline-block;min-height:36px;padding:5px 0}
 .rental .lead a{display:block}
 @media(max-width:360px){.hero p,.hero div{font-size:12px}.hero{padding:18px 13px}.brand{font-size:17px}.top{gap:0}.circle{width:36px}.daily{flex-wrap:wrap}.pair{grid-template-columns:28% minmax(0,1fr)}}
+figure{margin:14px 0;line-height:1.45;min-width:0}
+figcaption{font-weight:650;font-size:14px;margin:0 0 8px}
+.clip iframe,video{display:block;width:100%;aspect-ratio:16/9;min-height:200px;border:0;border-radius:13px;background:#162642}
+.inline-photo img{margin:0;max-height:430px;min-height:110px;background:#edf1f7}
+.inline-photo .photo[hidden]{display:none}
+.inline-photo small{margin:6px 0}
+.inline-photo small[hidden]{display:none}
+.place>.note{margin-top:-7px;margin-bottom:12px}
+.place h3{font-size:18px}
+.raw>div:has(figure){display:block}
+.raw>div:has(figure)>b{display:block}
+.live figure+figure{margin-top:24px}
+.rental .line:has(figure){padding:0}
+#daily,#hourly,#live{scroll-margin-top:calc(75px + env(safe-area-inset-top))}
+.wxhero{padding:17px 18px 0;border-radius:20px;color:white;background:radial-gradient(ellipse at 92% 14%,#277c92 0,transparent 58%),linear-gradient(115deg,#102d49,#17466c);box-shadow:0 7px 20px #0c35551c}
+.wxtop,.now,.wxfooter,.wxnav,.wxhint,.degrees,.wxrow{display:flex;align-items:center}
+.wxtop,.wxhint{justify-content:space-between}
+.wxtop b{font-size:18px;letter-spacing:-.7px}
+.wxtop small,.now small{color:#d4ecfb}
+.now{gap:12px;padding:8px 0 13px}
+.now strong{font-size:clamp(35px,11vw,52px);font-weight:630;letter-spacing:-2px;line-height:1.15}
+.now>div{margin-left:auto;text-align:right;font-size:16px}
+.symbol{display:inline-grid;place-items:center;width:58px;height:58px;flex:none;font-size:36px;line-height:1}
+.symbol>*{grid-area:1/1}
+.symbol img{width:100%;height:100%;object-fit:contain}
+.symbol.loaded>span{visibility:hidden}
+.now .symbol{width:75px;height:75px;filter:drop-shadow(0 4px 6px #102c4b35)}
+.wxfooter{padding:11px 0;border-top:1px solid #ffffff40;font-size:12px;color:#d8ebff;justify-content:space-between}
+.wxfooter b{color:#fff;font-size:13px}
+.wxnav{border-radius:14px;margin-top:12px;background:#e0ebf5}
+.wxnav button{flex:1;font-size:13px;color:#153d5e;min-height:43px}
+.wxnav button+button{border-left:1px solid #f4f7fb}
+.wxnav i,.live figcaption:before{content:"";display:inline-block;width:7px;height:7px;border-radius:100%;background:#ec5e52}
+.wxgrid{display:grid;grid-template-columns:repeat(7,minmax(103px,1fr));gap:9px 7px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:5px;scrollbar-width:thin;scrollbar-color:#b8cadc transparent}
+.wxday{display:flex;flex-direction:column;gap:0;padding:0 0 7px;background:#fff;border-radius:13px;box-shadow:0 2px 4px #1236590b;overflow:hidden;font-size:12px;scroll-snap-align:start}
+.wxdate,.wxbody{width:100%}
+.wxdate{background:#234866;color:white;padding:5px 0;font-variant-numeric:tabular-nums}
+.wxdate em{font-style:normal;font-size:10px;border-radius:4px;padding:2px 3px;background:#fff3}
+.today .wxdate{background:#007d76}
+.travel .wxdate{background:#175592}
+.travel .wxdate em{background:#ffdc9e;color:#543316}
+.wxbody{background:linear-gradient(#c4e5fc,#ddf1ff);color:#123452;padding-bottom:6px}
+.today .wxbody{background:linear-gradient(#a4e8dd,#d5f5ee)}
+.wxbody b{display:block;font-size:12px}
+.wxbody .symbol{margin:3px auto 0;filter:drop-shadow(0 2px 2px #1c41611a)}
+.degrees{width:100%;padding:6px 0;justify-content:space-evenly;font-size:14px;letter-spacing:-.45px;background:#f5f9ff}
+.degrees b:first-child,.degrees b:first-child small{color:#ca411b}
+.degrees b:last-child,.degrees b:last-child small{color:#135dc3}
+.degrees small{font-size:10px}
+.raintext{color:#145e96;margin:4px auto 3px}
+.rainbar{width:84%;height:7px;border-radius:5px;background:#e1edf7;overflow:hidden}
+.rainbar i{display:block;background:#348dca;height:100%}
+.today .rainbar i{background:#009589}
+.snowtext{color:#264561;margin-top:5px}
+.wxhint button{font-size:13px;color:#14649a}
+.wxgrid.mini{grid-template-columns:repeat(7,minmax(0,1fr));gap:5px 3px}
+.mini .wxday{border-radius:7px}
+.mini .wxday .symbol{height:34px;width:34px;font-size:23px}
+.mini .wxbody b,.mini .degrees small,.mini .snowtext,.mini .wxdate em{display:none}
+.mini .degrees{display:grid;line-height:1.3;font-size:12px}
+.mini .wxdate{font-size:10px;line-height:1.35;min-height:36px;display:grid;place-items:center}
+.mini .raintext{font-size:10px}
+.mini+.wxhint button{visibility:hidden}
+.focuswx{text-align:center;background:#d6efff;border-radius:16px;overflow:hidden}
+.focuswx .symbol{width:88px;height:88px}
+.focuswx .degrees{margin-top:10px;font-size:17px;padding:12px}
+.wxstats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.wxstats div{padding:16px 6px;text-align:center;border-radius:13px;background:#fff;font-weight:650;font-size:14px}
+.chart{border-radius:16px;overflow:hidden;background:white;border:1px solid #dbe6ef}
+.charttop,.live figcaption{background:#153653;color:white;text-align:center;font-size:13px;padding:10px 4px;font-weight:650}
+.hourpan{overflow-x:auto;scrollbar-width:thin}
+.wxrow{width:max-content;font-size:12px;line-height:1.3;font-weight:600}
+.wxrow>b,.wxrow>span{display:grid;place-items:center;min-height:34px;text-align:center}
+.wxrow>b{width:67px;position:sticky;left:0;z-index:2;color:#163953;background:#deebf6;align-self:stretch;font-size:12px}
+.wxrow>span{width:50px;position:relative;isolation:isolate}
+.wxrow>span:nth-child(2n){background:#12384f06}
+.wxrow>span>i{position:absolute;bottom:0;width:65%;border-radius:4px 4px 0 0;background:#4099e052;z-index:-1}
+.wxrow .symbol{width:34px;height:34px;font-size:22px}
+.clocks{background:#edf5fc}
+.houricons{background:#d6ecff}
+.houricons>span{height:44px}
+.plot{background:#f4fdfb}
+.plot>b{background:#def6ef;color:#00635b}
+.curve{height:96px;width:auto;stroke:none}
+.temprow{color:#00675e;background:#e2f8f2}
+.temprow>b{background:#c9eee4}
+.feelrow{color:#476579}
+.wetrow{color:#005297;background:#e6f3ff}
+.snowrow{color:#343990;background:#edf0ff}
+.snowrow>span>i{background:#8584e34a}
+.snowplan{margin-top:9px;background:#e3e9fa;border-radius:15px;padding:14px 16px;font-size:14px;color:#203969}
+.snowplan b{display:block;margin-bottom:5px}
+.snowplan div:last-child{font-weight:650;margin-top:5px;color:#164893}
+.live{display:grid;gap:14px;line-height:1.4}
+.live figure,.live figure+figure{margin:0;display:flex;flex-direction:column-reverse;border-radius:14px;overflow:hidden}
+.live iframe{border-radius:0}
+.live figcaption{background:#163753;margin:0}
+.live figcaption:before{margin-right:7px}
+.live.compact{grid-template-columns:1fr 1fr;gap:6px}
+.live.compact iframe{min-height:0;aspect-ratio:1.2}
+.live.compact figcaption{font-size:11px;min-height:50px}
+.source{font-size:12px;margin:18px 0}
+@media(min-width:690px){.live{grid-template-columns:1fr 1fr}.wxgrid{grid-template-columns:repeat(7,minmax(0,1fr))}.wxday{font-size:11px}.degrees{font-size:13px}.wxdate{font-size:11px}.wxhint button{visibility:hidden}}
+.weather{background:linear-gradient(105deg,#d5eefe,#e4f2ff);gap:10px;padding:6px 10px;text-align:left}
+.weather .symbol{width:46px;height:46px}
+.weather strong{margin-left:auto;color:#1556b7;font-size:14px}
+.weather strong i{font-style:normal;color:#bd441e;margin-right:5px}
+.weather svg:last-child{margin-left:0}
+.weather small{font-weight:500;margin-top:2px;font-size:11px}
+@media(max-width:470px){[data-a="livegrid"]{display:none}}
+@media(max-width:355px){.now .symbol{width:56px;height:56px}.wxfooter b{font-size:11px}.wxhero{padding-inline:12px}.now{gap:6px}.weather{gap:4px}.weather strong{font-size:12px}.weather .symbol{width:34px;height:34px}.weather{padding:6px}}
+.spark{width:100%;height:auto;display:block;padding:9px 9px 6px;stroke:none}
+.wxgrid:not(.mini) .raintext:before{content:"강수 "}
+.wxgrid:not(.mini) .snowtext:before{content:"강설 "}
+.mini .wxday{justify-content:flex-start}
+.mini .wxbody{padding-bottom:1px}
+.mini .travel .wxdate{background:#0953a5;color:#fff1a8}
+.mini .raintext{white-space:nowrap}
+.mini .snowtext{display:block;margin-top:4px;font-size:9px;letter-spacing:-.25px}
+.mini .wxdate{font-size:clamp(9px,2.5vw,11px)}
+.mini .symbol img{width:31px;height:31px}
+.gallery,.booknav,.bkheader,.passhead,.airports,.airpath,.passfoot,.stayhead,.idline,.todo,.drivehead{display:flex;align-items:center}
+.gallery{gap:9px;overflow-x:auto;margin:13px 0 4px;scrollbar-width:none}
+.gallery button{position:relative;flex:1 0 30%;height:90px;isolation:isolate;border-radius:13px;overflow:hidden;background:linear-gradient(115deg,#274978,#327d94);align-items:end;padding:8px;margin:0;text-align:left;color:#fff;justify-content:flex-start}
+.gallery img,.gallery button:after{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover}
+.gallery button:after{content:"";z-index:-1;background:linear-gradient(transparent 18%,#061b33e8)}
+.gallery button span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35;font-size:12px;word-break:normal;text-shadow:0 1px 3px #0b2139}
+.route h2 i{color:#307582;padding:0 1px;font-style:normal}
+.ev-plane article{background:linear-gradient(110deg,#fff,#eef4ff);border-color:#d2e1f9}
+.ev-bed article{background:linear-gradient(110deg,#fff,#e8f9f4)}
+.ev-pin article{background:linear-gradient(110deg,#fff,#ffF6e8)}
+.event article>small{display:inline-block;background:#e6efff;padding:2px 8px;border-radius:6px}
+.ev-bed article>small:not(.time small){color:#087569;background:#d5f4ec}
+.ev-pin article>small:not(.time small){color:#9a4a1b;background:#ffead1}
+.booknav{gap:7px}
+.booknav button{background:#e2eef9;flex:1;font-size:12px;color:#164c79;padding:11px 2px;border-radius:13px;flex-direction:column}
+.booknav button:nth-child(even){background:#d8efed;color:#006c69}
+.bkheader,.place{scroll-margin-top:calc(79px + env(safe-area-inset-top))}
+.bkheader{gap:8px;margin-top:23px}
+.bkheader em,.step{display:inline-grid;place-items:center;width:25px;height:25px;background:#087771;color:white;border-radius:8px;font-size:14px;font-weight:700;font-style:normal}
+.boarding{padding:0;overflow:hidden;--ticket:#173c61}
+.inbound{--ticket:#086e71}
+.passhead,.drivehead{background:var(--ticket);color:white;padding:12px 17px;gap:9px}
+.passhead span,.stayhead span,.drivehead span{margin-left:auto;font-size:13px}
+.passhead svg,.airpath svg{transform:rotate(90deg)}
+.airports{padding:18px 18px 15px;justify-content:space-between;gap:12px;font-size:15px;color:var(--ticket)}
+.airports>div:last-child{text-align:right}
+.airports strong{display:block;font-size:27px;line-height:1.2;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.airpath{flex:1;gap:6px;color:var(--ticket)}
+.airpath i{flex:1;border-top:2px dotted #adbfce}
+.passfoot{border-top:2px dashed #e0e9f1;padding:12px 16px;font-size:13px;gap:7px;color:#3d5471;background:#f9fcff}
+.passfoot b{color:var(--ticket)}
+.stayhead{gap:6px;font-size:14px;color:#00695f;background:#dff3ed;margin:-16px -16px 12px;padding:12px 15px;border-radius:17px 17px 0 0;font-weight:700}
+.idline{background:#f0f5fa;border-radius:10px;padding:6px 10px;margin:10px 0;gap:10px;flex-wrap:wrap}
+.idline .copy{margin-left:auto}
+.todo{gap:12px}
+.todo span{border:2px solid #a9becd;border-radius:6px;min-width:22px;height:22px;text-align:center;color:#087771}
+.drivehead{background:linear-gradient(115deg,#123856,#087a78);border-radius:17px;padding:18px;margin:6px 0 10px}
+.drivehead svg{width:30px;height:30px}
+.rental .lead{color:#103859}
+.rental .lead .photo{display:block}
+.rental .line+.line{border-top:1px solid #eef3f7}
+.rental .step{margin-right:5px}
+.rental .lead+.line{color:#05655e;font-weight:650}
+.inline-photo small:not([hidden]){background:#eff4f9;text-align:center;border-radius:12px;padding:16px}
+@media(min-width:560px){.gallery button{height:137px}.gallery button span{font-size:14px}}
+@media(max-width:360px){.airports{padding:15px 12px}.airports strong{font-size:23px}.passfoot{font-size:12px;padding:11px 8px}.gallery button{padding:7px;height:82px}.mini .snowtext{font-size:8px}}
+.wxhint{position:relative}
+.mini+.wxhint{justify-content:center;padding:8px 0}
+.mini+.wxhint button{display:none}
+.mini+.wxhint small{font-size:12px}
+.wxgrid:not(.mini)+.wxhint small{font-size:11px}
+.gallery img[hidden]{display:none}
+.wxday .symbol{overflow:hidden}
+.wxday .symbol img{max-height:58px}
+.mini .wxdate{min-height:30px}
+.mini .travel .wxdate:after{content:"";height:3px;width:100%;background:#ffd077;position:absolute;bottom:0}
+.mini .wxdate{position:relative}
+.inline-photo small:not([hidden]) svg{margin-right:5px}
+@media(max-width:365px){.mini .wxdate{font-size:9px}.mini .degrees{font-size:11px}.wxgrid:not(.mini)+.wxhint small{font-size:10px}}
