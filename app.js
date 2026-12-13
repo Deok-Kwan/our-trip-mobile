@@ -297,12 +297,12 @@ function plan(){
  const t=trip(),days=groups()
  if(!days.length)return t?full(t):allTabs()
  day=Math.min(day,days.length-1)
- const {r,events}=days[day],date=md(V(r,'B')),w=forecast().find(x=>md(x.date)===date)
+ const {r,events}=days[day],date=md(V(r,'B'))
  const nearby=[...places(0),...places(1)].filter(p=>date&&md(V(p,'A'))===date)
  return '<section class="hero"><div><b>'+esc(daysLeft())+'</b> '+esc(V(t.rows[1],'I'))+'</div><h1>'+esc(V(t.rows[1],'A'))+'</h1><p>'+tripDates(V(t.rows[1],'E'))+'</p></section>'+
  '<section class="day-overview surface"><div class="days">'+days.map(({r},i)=>btn('day:'+i,'<span class="day-index">'+esc(V(r,'A'))+'</span><strong>'+esc((md(V(r,'B'))||V(r,'B')).split('/').at(-1))+'</strong><span class="weekday">'+esc(V(r,'B').match(/[월화수목금토일]/)?.[0]||'')+'</span>',i===day?'chosen':'')).join('')+'</div>'+
  '<div class="route"><h2>'+routeText(V(r,'D'))+'</h2><div>'+icon('bed')+'<span>'+readable(V(r,'G'))+'</span></div></div>'+
- (w?btn('page:sky',wxSymbol(w.code)+'<span>'+esc(w.label+' · '+w.desc)+'<small>'+esc(w.rain+'   '+w.snow)+'</small></span><strong><i>'+esc(w.hi)+'</i> '+esc(w.lo)+'</strong>'+icon('arrow'),'weather'):'')+
+ '<div class="wx-stops" role="group" aria-label="'+esc(date+' 날씨')+'">'+stopWeather(r)+'</div>'+
  '</section>'+itineraryCard(r,events)+(nearby.length?title('이날 가볼 곳',nearby.length+'곳')+gallery(nearby)+nearby.map(placeCard).join(''):'')+
  rawButton(t)
 }
@@ -466,22 +466,6 @@ document.addEventListener('load',e=>{
 },true)
 document.addEventListener('error',e=>{if(e.target.matches?.('.symbol img'))e.target.remove()},true)
 const bounded=x=>Math.min(100,Math.max(0,Number(x)||0))
-function forecast(){
- const rows=weather()?.rows,a=[]
- if(!rows)return a
- for(const n of [4,15])for(const k of 'BEHKNQT'){
-  const v=i=>V(rows[n+i],k),raw=rows[57+a.length]
-  const flag=v(0).split('·')[1]?.trim()||''
-  if(v(0))a.push({date:v(0),label:v(0).split('·')[0].trim(),flag,desc:v(4),hi:v(6),lo:V(rows[n+6],String.fromCharCode(k.charCodeAt(0)+1)),rain:v(7),snow:v(9),prob:bounded(raw?.E?.num),code:raw?.B?.num,raw})
- }
- return a
-}
-function dayWeather(o,i){
- return btn('forecast:'+i,'<span class="wxdate">'+esc(o.label)+(o.flag?' <em>'+esc(o.flag)+'</em>':'')+'</span><span class="wxbody">'+wxSymbol(o.code)+'<b>'+esc(o.desc)+'</b></span><span class="degrees"><b><small>최고</small>'+esc(o.hi)+'</b><b><small>최저</small>'+esc(o.lo)+'</b></span><span class="raintext">'+esc(o.rain.replace(/강수\s*/,'').trim())+'</span><span class="rainbar"><i style="width:'+o.prob+'%"></i></span><span class="snowtext">'+esc(o.snow.replace(/강설\s*/,'').trim())+'</span>','wxday '+(o.flag==='오늘'?'today':o.flag?'travel':''))
-}
-function forecastDetail(o){
- popup(o.date,'<div class="focuswx">'+wxSymbol(o.code)+'<h2>'+esc(o.desc)+'</h2><div class="degrees"><b>최고 '+esc(o.hi)+'</b><b>최저 '+esc(o.lo)+'</b></div></div><div class="wxstats">'+[o.rain,o.snow,'최저 체감 '+V(o.raw,'G')+'°','최대 풍속 '+V(o.raw,'H')+' m/s'].map(v=>'<div>'+esc(v)+'</div>').join('')+'</div>')
-}
 function hourLabel(row,current){
  if(row===current)return '지금'
  const hour=Math.round(row.O.num*24)%24
@@ -512,17 +496,6 @@ function weatherHeader(s,current){
  const label=s.row?s.time+' · 현지 예보':'저장 예보 · '+V(current,'O').slice(5)
  return '<div class="wxtop"><b>'+esc(name)+'</b><small>'+esc(label)+'</small></div><div class="now">'+wxSymbol(current?.P?.num,current?.V?.num===0)+'<strong>'+esc(V(current,'Q')||'–')+'°</strong><div><b>'+esc(desc)+'</b><small>체감 '+esc(V(current,'R'))+'°</small></div></div><div class="wxfooter"><span>강수 <b>'+esc(V(current,'S'))+'%</b></span><span>강설 <b>'+esc(V(current,'T'))+' cm</b></span><span>바람 <b>'+esc(V(current,'U'))+' m/s</b></span></div>'+(weatherAssist.label?'<div class="wx-origin">'+icon('sync')+'<span>'+esc(weatherAssist.label)+'</span></div>':'')
 }
-function sky(){
- const t=weather()
- if(!t)return allTabs()
- const r=t.rows,w=forecast(),hours=t.nums.filter(n=>n>=57&&r[n].O?.num).slice(0,24).map(n=>r[n])
- const live=[45,51].map(n=>['A','L'].map(k=>field(r[n]?.[k])).join('')).join('')
- const hero='<section class="wxhero"></section>'
- const shortcuts='<div class="wxnav">'+btn('jump:daily','14일 예보')+btn('jump:hourly','시간별 그래프')+btn('jump:live','<i></i> 라이브')+'</div>'
- return hero+shortcuts+'<section class="surface" id="daily"><div class="title"><h2>14일 예보</h2>'+btn('overview','한눈에 보기 '+icon('grid'),'text')+'</div><div class="wxgrid">'+w.map(dayWeather).join('')+'</div><div class="wxhint">'+btn('wxscroll:0','‹ 첫 주')+'<small>날짜를 누르면 상세 예보가 열려요</small>'+btn('wxscroll:1','둘째 주 ›')+'</div></section>'+
- '<section class="surface" id="hourly"><div class="title"><h2>시간별 예보</h2><small>좌우로 넘겨 보세요 →</small></div><div class="chart"><div class="charttop">'+esc(V(r[28],'G'))+'</div>'+'<div class="spark-frame">'+spark(hours)+'</div>'+hourChart(hours)+'</div><div class="snowplan"><b>❄ 강설 예상 시각</b>'+['D','J','P'].map(k=>'<div>'+esc(V(r[37],k))+'</div>').join('')+'</div></section>'+
- '<section class="surface" id="live"><div class="title"><h2>라이브 카메라</h2>'+btn('livegrid','모아 보기 '+icon('grid'),'text')+'</div><div class="live">'+live+'</div></section><p class="source">'+values(r[26],'AE')+'<br>'+values(r[27],'A')+(weatherAssist.label?'<br>'+anchor('https://open-meteo.com/','Open-Meteo')+' · '+anchor('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+' · 시간별 강설 구간을 시트 기준으로 계산':'')+'</p>'+rawButton(t)
-}
 function allTabs(){return title('전체 시트')+tabs.map(t=>btn('raw:'+t.index,icon('grid')+esc(t.name)+' '+icon('arrow'),'wide')).join('')}
 function connect(){
  const hero='<section class="hero"><div>FAMILY TRIP</div><h1>삿포로 여행</h1><p>가족의 일정을 한눈에</p></section>'
@@ -545,11 +518,11 @@ function bar(){
 function render(reset=false){
  bar()
  const pos=['.hourpan','.wxgrid','.chips','.days','.gallery'].map(sel=>[sel,main.querySelector(sel)?.scrollLeft||0])
- const mini=get('mini')!=='0'
  main.innerHTML=(tabs.length&&(failed||!saved)?'<div class="warn">'+(failed?'동기화 실패 · '+dateString(stamp)+' 저장본을 보고 있어요.':'기기 저장을 사용할 수 없어요. 온라인에서 이용하세요.')+'</div>':'')+
  (!tabs.length?connect():({plan,book:bookings,car,find:explore,sky,all:allTabs,raw:()=>title(tabs[selected]?.name||'전체')+btn('page:all','모든 탭','text')+(tabs[selected]?full(tabs[selected]):allTabs())})[page]())
  if(!reset)for(const [sel,x] of pos)if(main.querySelector(sel))main.querySelector(sel).scrollLeft=x
- if(mini&&$('.wxgrid')){$('.wxgrid').classList.add('mini');$('[data-a="overview"]').textContent='크게 보기'}
+ applyGridMode()
+ mountainCamera.bind()
  atmosphere.refresh()
  if(page==='find')favorites.status()
  if(reset)window.scrollTo(0,0)
@@ -661,9 +634,10 @@ document.addEventListener('click',async e=>{
  if(a==='phrase')return staffPhrase(v)
  if(a==='delay-guide')return delayGuide(+v)
  if(a==='helptext')return assistanceText()
+ if(a.startsWith('wx-'))return weatherAction(a,v,!e.detail)
  if(a==='forecast')return forecastDetail(forecast()[+v])
  if(a==='jump')return document.getElementById(v)?.scrollIntoView({behavior:'smooth',block:'start'})
- if(a==='overview'){const mini=$('.wxgrid').classList.toggle('mini');b.textContent=mini?'크게 보기':'한눈에 보기';set('mini',mini?'1':'0');return}
+ if(a==='overview'){set('mini',get('mini')!=='0'?'0':'1');applyGridMode();return}
  if(a==='livegrid'){b.textContent=$('.live').classList.toggle('compact')?'크게 보기':'모아 보기';return}
  if(a==='wxscroll')return $('.wxgrid').scrollTo({left:+v?$('.wxgrid').scrollWidth:0,behavior:'smooth'})
  if(a==='close')return modal.close()
@@ -699,7 +673,7 @@ document.addEventListener('click',async e=>{
  }
  modal.close()
  if(a==='sync'){favorites.sync();familyEditor.watch();return sync(true)}
- if(a==='page'){page=v;if(page==='car')section=0;if(page==='find')favorites.sync()}
+ if(a==='page'){if(v==='sky'&&page!=='sky'){weatherAssist.changePeriod(false);weatherAssist.pick('home')}page=v;if(page==='car')section=0;if(page==='find')favorites.sync()}
  if(a==='delay'){page='car';section=3}
  if(a==='dropoff'){page='car';section=1}
  if(a==='day')day=+v

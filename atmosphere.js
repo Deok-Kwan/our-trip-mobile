@@ -20,7 +20,7 @@ const atmosphere=(()=>{
  const mix=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('')
  function local(ms=Date.now()){
   const t=weather(),d=new Date(ms+9*3600000),hour=d.getUTCHours(),m=hour+d.getUTCMinutes()/60
-  const rows=t?.rows||{},hours=(t?.nums||[]).filter(n=>n>=57&&rows[n].O?.num>30000).map(n=>rows[n])
+  const rows=t?.rows||{},hours=(t?.nums||[]).filter(n=>n>=57&&n<=80&&rows[n].O?.num>30000).map(n=>rows[n])
   const target=Math.floor(d.getTime()/3600000)+25569*24
   const r=hours.find(row=>Math.round(row.O.num*24)===target)
   const code=r?.P?.num,wind=r?.U?.num||0
