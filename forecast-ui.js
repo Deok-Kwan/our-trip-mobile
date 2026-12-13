@@ -52,12 +52,107 @@ function wxPending(id,kind,loading,message){
  return '<div class="wx-wait" role="status"><span>'+icon('cloud')+esc(message)+'</span>'+
   (message.includes('자동으로 다시')?'':loading?'<span class="wx-motion" aria-hidden="true"></span>':btn('wx-retry:'+id+':'+kind,icon('sync')+'다시 확인','text'))+'</div>'
 }
+// Keep the selector mounted. A clipped, non-interactive copy of the button
+// faces keeps the text readable throughout the slide, even on a two-row layout.
 function regionButtons(cities){
- return '<div class="wx-cities surface" role="group" aria-label="날씨 지역">'+cities.map(c=>{
-  const chosen=c.id===weatherAssist.city
-  return '<button type="button" data-a="wx-city:'+c.id+'" aria-pressed="'+chosen+'">'+(chosen?icon('pin'):'')+esc(c.name)+'</button>'
- }).join('')+'</div>'
+ const buttons=cities.map(c=>'<button type="button" data-a="wx-city:'+c.id+'" aria-pressed="'+(c.id===weatherAssist.city)+'">'+esc(c.name)+'</button>').join('')
+ const ink=cities.map(c=>'<span data-label="'+esc(c.name)+'">'+icon('pin')+'</span>').join('')
+ return '<div class="wx-cities surface" role="group" aria-label="날씨 지역">'+buttons+'<span class="wx-ink" aria-hidden="true">'+ink+'</span></div>'
 }
+const cityMotion=(()=>{
+ let bar,observer,arrival
+ const motion=matchMedia('(prefers-reduced-motion: reduce)')
+ const enabled=()=>!motion.matches&&!document.documentElement.classList.contains('still')&&typeof Element.prototype.animate==='function'
+ const ease='cubic-bezier(.22,.76,.24,1)'
+ const active=new Set()
+ function animate(el,frames,duration,delay=0){
+  if(!el||!enabled())return
+  const a=el.animate(frames,{duration,easing:ease,delay,fill:'backwards'})
+  active.add(a)
+  a.onfinish=a.oncancel=()=>active.delete(a)
+ }
+ function cancel(){
+  for(const a of active)a.cancel()
+  active.clear()
+ }
+ function position(slide=false){
+  if(!bar||!bar.isConnected||!CSS.supports('clip-path','inset(1px round 12px)'))return
+  const item=bar.querySelector('[aria-pressed="true"]'),layer=bar.querySelector('.wx-ink')
+  if(!item||!layer)return
+  const rect=item.getBoundingClientRect(),box=layer.getBoundingClientRect()
+  const inset=[rect.top-box.top,box.right-rect.right,box.bottom-rect.bottom,rect.left-box.left]
+  const target='inset('+inset.map(v=>Math.max(0,v)+'px').join(' ')+' round 13px)'
+  // An interrupted switch starts at the current position, not at the old destination.
+  const start=slide&&enabled()?getComputedStyle(layer).clipPath:''
+  if(slide)cancel()
+  layer.style.clipPath=target
+  bar.classList.add('wx-ready')
+  if(start&&start!=='none')animate(layer,[{clipPath:start},{clipPath:target}],350)
+ }
+ function bind(){
+  const next=main.querySelector('.wx-cities')
+  if(next===bar)return
+  observer?.disconnect()
+  cancel()
+  arrival=null
+  bar=next
+  if(!bar)return
+  position()
+  observer??=new ResizeObserver(()=>position())
+  observer.observe(bar)
+ }
+ function enter(dir){
+  if(!enabled())return
+  const hero=main.querySelector('.wxhero')
+  const offset=(d,opacity)=>[{transform:'translate3d('+(d*dir)+'px,0,0)',opacity},{transform:'translate3d(0,0,0)',opacity:1}]
+  animate(hero.querySelector('.wxtop'),offset(12,.42),290)
+  animate(hero.querySelector('.now'),offset(22,.22),365)
+  animate(hero.querySelector('.wxfooter'),offset(13,.26),330,35)
+  animate(hero.querySelector('.wx-origin'),offset(8,.46),315,45)
+  animate(hero.querySelector('.now .symbol'),[
+   {transform:'scale(.8) rotate('+(-8*dir)+'deg)'},{transform:'scale(1.035)',offset:.73},{transform:'scale(1)'}
+  ],440)
+  const cards=Array.from(main.querySelectorAll('#daily .wxday'))
+  for(const [i,el] of cards.entries()){
+   const col=i%7
+   const order=dir===1?col:Math.min(6,cards.length-1)-col
+   animate(el,[{transform:'translate3d('+(dir*8)+'px,7px,0)',opacity:.38},{transform:'translate3d(0,0,0)',opacity:1}],310,35+13*order)
+  }
+  animate(main.querySelector('#hourly .chart'),offset(10,.5),320,60)
+ }
+ function reveal(){
+  if(!arrival||arrival.id!==weatherAssist.city)return
+  const hero=main.querySelector('.wxhero')
+  if(!hero)return
+  const ready=!!hero.querySelector('.now')
+  if(!ready&&weatherAssist.loading)return
+  for(const el of arrival.sizes.keys())el.style.removeProperty('min-height')
+  if(ready)enter(arrival.dir)
+  arrival=null
+ }
+ function select(id,keyboard){
+  const choices=Array.from(bar.querySelectorAll('button'))
+  const previous=choices.findIndex(b=>b.getAttribute('aria-pressed')==='true')
+  const index=choices.findIndex(b=>b.dataset.a==='wx-city:'+id)
+  if(index<0||index===previous||!weatherAssist.pick(id))return
+  const panels=Array.from(main.querySelectorAll('.wxhero,#daily,#hourly'))
+  const sizes=new Map(panels.map(el=>[el,el.getBoundingClientRect().height]))
+  arrival={id,dir:index>previous?1:-1,sizes}
+  choices.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)))
+  position(true)
+  if(weatherAssist.loading&&!main.querySelector('.wxhero .wx-pending')){
+   for(const [el,height] of sizes)el.style.minHeight=height+'px'
+  }
+  const cameras=weatherCameras(weatherTab())
+  main.querySelector('.wxnav').innerHTML=weatherShortcuts(cameras)
+  main.querySelector('#live')?.remove()
+  if(cameras)main.querySelector('#hourly').insertAdjacentHTML('afterend',cameras)
+  refreshWeatherDisplay(id)
+  if(keyboard)choices[index].focus({preventScroll:true})
+ }
+ motion.addEventListener?.('change',()=>{if(!enabled())cancel()})
+ return {bind,select,reveal}
+})()
 function dailySection(){
  const period=weatherAssist.period
  const toggle=(text,selected,view)=>'<button type="button" aria-pressed="'+selected+'" data-a="wx-range:'+view+'">'+text+'</button>'
@@ -67,6 +162,10 @@ function dailySection(){
 }
 function dailyCards(){
  const w=forecast(),period=weatherAssist.period,missing=w.find(o=>o.missing)
+ if(w.length&&weatherAssist.loading&&w.every(o=>o.missing||o.long)){
+  const tiles=w.map(o=>'<span><b>'+esc(o.label.split(' ')[0])+'</b><i></i><i></i><i></i></span>').join('')
+  return '<div class="wx-placeholder'+(period?' trip':'')+'" aria-hidden="true" style="--slots:'+Math.min(7,w.length)+'">'+tiles+'</div>'
+ }
  if(!w.length||w.every(o=>o.missing))return wxPending(weatherAssist.city,missing?.kind||'regular',missing?.pending,missing?.hint||weatherAssist.label||'예보 갱신 대기 중')
  const extended=w.filter(o=>o.long),extra=extended.length?
   '<div class="wx-range-note"><span class="wx-flag range">장기 전망</span><span>'+esc(extended.map(o=>o.label.split(' ')[0]).join(', '))+' · 일반 예보가 나오면 자동으로 바뀌어요.</span></div>':''
@@ -81,22 +180,35 @@ function hourlySection(){
  return '<div class="title"><h2>시간별 예보</h2><small>좌우로 넘겨 보세요 →</small></div><div class="chart"><div class="charttop">'+esc(V(r[28],'G'))+'</div>'+
   '<div class="spark-frame">'+spark(hours)+'</div>'+hourChart(hours)+'</div><div class="snowplan"><b>❄ 강설 예상 시각</b>'+['D','J','P'].map(k=>'<div>'+esc(V(r[37],k))+'</div>').join('')+'</div>'
 }
+// This outdoor camera changes video IDs and allows playback only on YouTube.
+// The channel's live address resolves to its current broadcast.
+function localBroadcast(short=false){
+ const url='https://www.youtube.com/channel/UCCTq-9iXYsDhf9CRy75Zu7w/live'
+ const label='와시베츠 현지 생방송을 YouTube에서 열기'
+ const content=short?'생방송'+icon('external'):
+  '<span class="wx-yt" aria-hidden="true"><svg viewBox="0 0 40 28"><rect width="40" height="28" rx="8" fill="#e3222b"/><path d="M16 8L27 14L16 20Z" fill="white"/></svg></span>'+
+  '<span><b>와시베츠 실시간 카메라</b><small>YouTube에서 생방송 보기</small></span>'+icon('external')
+ return '<a href="'+url+'" class="'+(short?'wx-yt-nav':'wx-yt-card')+'" aria-label="'+label+'" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">'+content+'</a>'
+}
 function weatherCameras(t){
  const city=weatherAssist.selection().find(c=>c.id===weatherAssist.city)
+ if(city?.id==='noboribetsu')return '<section class="surface" id="live"><div class="title"><h2>현지 생방송</h2></div>'+localBroadcast()+'</section>'
  const cams=t.nums.filter(n=>n>=39&&n<53).flatMap(n=>Object.values(t.rows[n])).filter(c=>c.link&&/youtu\.be\/|youtube(?:-nocookie)?\.com\/|\.(mp4|webm|mov)(?:[?#]|$)/i.test(c.link))
  const local=cams.filter(c=>city&&c.v.includes(city.name))
- const extra=city?.id==='noboribetsu'&&local.length===0
- const content=local.map(c=>field(c)).join('')+(extra?mountainCamera.markup():'')
+ const content=local.map(c=>field(c)).join('')
  if(!content)return ''
- const name=extra?'현지 카메라':'라이브 카메라'
- return '<section class="surface" id="live"><div class="title"><h2>'+name+'</h2>'+(local.length>1?btn('livegrid','모아 보기 '+icon('grid'),'text'):'')+'</div><div class="live">'+content+'</div></section>'
+ return '<section class="surface" id="live"><div class="title"><h2>라이브 카메라</h2>'+(local.length>1?btn('livegrid','모아 보기 '+icon('grid'),'text'):'')+'</div><div class="live">'+content+'</div></section>'
+}
+function weatherShortcuts(cams){
+ const live=weatherAssist.city==='noboribetsu'?localBroadcast(true):cams?btn('jump:live','<i></i> 라이브'):''
+ return btn('jump:daily','날짜별 예보')+btn('jump:hourly','시간별 그래프')+live
 }
 function sky(){
  const t=weatherTab()
  if(!t)return allTabs()
  const cities=weatherAssist.selection(),cams=weatherCameras(t)
  const hero=regionButtons(cities)+'<section class="wxhero" aria-live="polite" aria-atomic="true"></section>'
- const shortcuts='<div class="wxnav">'+btn('jump:daily','날짜별 예보')+btn('jump:hourly','시간별 그래프')+(cams?btn('jump:live','<i></i> '+(weatherAssist.city==='noboribetsu'?'카메라':'라이브')):'')+'</div>'
+ const shortcuts='<div class="wxnav">'+weatherShortcuts(cams)+'</div>'
  const source='<p class="source">'+values(t.rows[26],'E')+'<br>'+anchor('https://open-meteo.com/','Open-Meteo')+' · '+anchor('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+
   '<br>현지 시각 기준 · 시간별 강설은 시트와 같은 구간으로 계산합니다. 장기 전망은 '+anchor('https://open-meteo.com/en/docs/ensemble-api','NOAA GFS 앙상블')+'을 종합한 값입니다.</p>'
  return hero+shortcuts+'<section class="surface" id="daily">'+dailySection()+'</section><section class="surface" id="hourly">'+hourlySection()+'</section>'+cams+source+rawButton(t)
@@ -108,7 +220,7 @@ function applyGridMode(){
  const mode=main.querySelector('[data-a="overview"]')
  if(mode){mode.textContent=mini?'크게 보기':'한눈에 보기';mode.setAttribute('aria-pressed',String(!mini))}
 }
-function refreshWeatherDisplay(id){
+function refreshWeatherDisplay(id,kind){
  if(!tabs.length)return
  const focus=document.activeElement?.dataset.a
  if(page==='plan'){
@@ -127,21 +239,23 @@ function refreshWeatherDisplay(id){
   const hero=main.querySelector('.wxhero'),daily=main.querySelector('#daily'),hourly=main.querySelector('#hourly')
   if(!hero||!daily||!hourly)return
   const gx=daily.querySelector('.wxgrid')?.scrollLeft||0,hx=hourly.querySelector('.hourpan')?.scrollLeft||0
-  delete hero.dataset.clock
+  if(kind==='long'&&!weatherAssist.period)return
+  if(kind!=='long')delete hero.dataset.clock
   // Keep the controls mounted while weather arrives, including between touch down and release.
   daily.querySelector('.wx-calendar').innerHTML=dailyCards()
-  hourly.innerHTML=hourlySection()
+  if(kind!=='long')hourly.innerHTML=hourlySection()
   applyGridMode()
   if(gx&&daily.querySelector('.wxgrid'))daily.querySelector('.wxgrid').scrollLeft=gx
-  if(hx&&hourly.querySelector('.hourpan'))hourly.querySelector('.hourpan').scrollLeft=hx
+  if(kind!=='long'&&hx&&hourly.querySelector('.hourpan'))hourly.querySelector('.hourpan').scrollLeft=hx
  }
  atmosphere.refresh()
+ if(page==='sky')cityMotion.reveal()
  if(focus&&focus.startsWith('wx-')&&document.activeElement===document.body)Array.from(main.querySelectorAll('[data-a]')).find(el=>el.dataset.a===focus)?.focus({preventScroll:true})
 }
 function weatherAction(a,v,keyboard){
- if(a==='wx-city'||a==='wx-open'){
-  if(a==='wx-city'&&v===weatherAssist.city)return
-  if(a==='wx-open')weatherAssist.changePeriod(true)
+ if(a==='wx-city')return cityMotion.select(v,keyboard)
+ if(a==='wx-open'){
+  weatherAssist.changePeriod(true)
   if(!weatherAssist.pick(v))return
   modal.close()
   page='sky';render(true)
@@ -159,71 +273,5 @@ function weatherAction(a,v,keyboard){
  }else if(a==='wx-retry'){
   const [id,k]=v.split(':')
   weatherAssist.retry(id,k)
- }else if(a==='wx-camera')mountainCamera.retry()
+ }
 }
-
-
-// The public JMA camera publishes time-stamped stills. Read the newest filename
-// only, never insert markup or execute anything supplied by the camera index.
-const mountainCamera=(()=>{
- const base='https://www.data.jma.go.jp/vois/data/obs/'
- const url=base+'volcam/volcam.php?VC=11102'
- let observer,element,controller,visible=false,last=0,snapshot
- const markup=()=>'<figure class="jma-camera"><figcaption><b>지옥계곡</b><span class="wx-capture">최근 사진 확인 중</span></figcaption><div class="wx-still"></div></figure><small class="wx-camera-credit">출처 · '+anchor(url,'일본 기상청')+' 〈굿타라 지옥계곡〉 · 정지 사진</small>'
- function display(el,item){
-  const box=el.querySelector('.wx-still')
-  const img=new Image()
-  img.alt='지옥계곡 현지 카메라 '+item.label;img.decoding='async';img.referrerPolicy='no-referrer'
-  img.onload=()=>{
-   if(element!==el)return
-   box.replaceChildren(img)
-   el.querySelector('.wx-capture').textContent=item.label+' 촬영'
-   snapshot=item
-  }
-  img.onerror=()=>{if(element===el)fail(el)}
-  img.src=item.src
- }
- function fail(el){
-  if(el.querySelector('img'))return
-  el.querySelector('.wx-capture').textContent='사진을 불러오지 못했어요'
-  el.querySelector('.wx-still').innerHTML=btn('wx-camera',icon('sync')+'다시 확인','text')
- }
- async function load(){
-  const el=element
-  if(!el||!visible||document.hidden||controller||Date.now()-last<120000)return
-  if(!navigator.onLine){fail(el);return}
-  last=Date.now()
-  const ctrl=controller=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),10000)
-  try{
-   const res=await fetch(url,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:ctrl.signal})
-   if(!res.ok)throw Error('camera')
-   const match=(await res.text()).match(/file_array\[0\]\s*=\s*["']\.\.\/camera\/111_82002CEC\/(\d{14})\.jpg["']/)
-   if(!match)throw Error('camera')
-   const s=match[1],src=base+'camera/111_82002CEC/'+s+'.jpg'
-   if(element===el&&el.querySelector('img')?.src!==src)display(el,{src,label:s.slice(4,6)+'/'+s.slice(6,8)+' '+s.slice(8,10)+':'+s.slice(10,12)})
-  }catch{if(element===el)fail(el)}
-  finally{clearTimeout(timeout);if(controller===ctrl)controller=null}
- }
- function bind(){
-  const el=main.querySelector('.jma-camera')
-  if(el===element)return
-  observer?.disconnect()
-  controller?.abort();controller=null
-  element=el;visible=false
-  if(!el)return
-  if(snapshot)display(el,snapshot)
-  else last=0
-  if('IntersectionObserver' in window){
-   observer=new IntersectionObserver(entries=>{
-    if(element!==el)return
-    visible=entries[0].isIntersecting
-    if(visible)load()
-   },{rootMargin:'320px'})
-   observer.observe(el)
-  }else{visible=true;load()}
- }
- setInterval(load,60000)
- document.addEventListener('visibilitychange',load)
- window.addEventListener('online',load)
- return {markup,bind,retry(){last=0;load()}}
-})()

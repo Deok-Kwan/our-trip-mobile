@@ -292,9 +292,9 @@ const weatherAssist=(()=>{
    (c.country==='KR'?'':'&hourly='+hourlyKeys.join(',')+'&forecast_hours=49')+
    (state.dates.some(d=>d<today()&&d>=today()-7)?'&past_days=7':'')
  }
- function notify(c){
+ function notify(c,kind){
   if(!state||state.cities.get(c.id)!==c||!tabs.length)return
-  if(c===active()||page==='plan')refreshWeatherDisplay(c.id)
+  if(c===active()||page==='plan')refreshWeatherDisplay(c.id,kind)
  }
  function limited(k){return !!state?.limits[k]&&state.limits[k].end>Date.now()}
  // One cooldown per endpoint. Switching cities must not repeat requests
@@ -339,7 +339,7 @@ const weatherAssist=(()=>{
    if(current===state&&c.running[k]===ctrl){
     delete c.running[k]
     if(k==='regular')apply(c)
-    notify(c)
+    notify(c,k)
    }
   }
  }
@@ -370,10 +370,10 @@ const weatherAssist=(()=>{
   const found=Array.from(state.cities.values()).filter(c=>c.name&&route.includes(c.name))
    .sort((a,b)=>route.indexOf(a.name)-route.indexOf(b.name))
   if(!found.length)return [state.cities.get('home')]
-  const last=found.at(-1)
-  // Use the destination in Japan. On the return leg, keep both weather
-  // cards so a change of country or a drive home is visible at a glance.
-  if(last.country==='KR'&&found.length>1)return [found[0],last]
+  const first=found[0],last=found.at(-1)
+  // Keep arrival day focused on the Japanese destination. For transfers
+  // within Japan and for the return journey show both ends in route order.
+  if(found.length>1&&(first.country===last.country||last.country==='KR'))return [first,last]
   return [last]
  }
  function forStop(r){
@@ -437,7 +437,7 @@ const weatherAssist=(()=>{
   const c=state?.cities.get(id)
   if(!c||!['long','regular'].includes(k))return
   if(limited(k))return toast(status(c,k))
-  retrieve(c,k,true);notify(c)
+  retrieve(c,k,true);notify(c,k)
  }
  window.addEventListener('offline',()=>refresh(true))
  window.addEventListener('online',()=>refresh(true))
@@ -445,6 +445,7 @@ const weatherAssist=(()=>{
  setInterval(()=>refresh(),60000)
  return {attach,detach,refresh,selection,pick,daily,forStop,retry,
   get city(){return active()?.id||'home'},
+  get loading(){return !!active()?.running.regular},
   get label(){return active()?.label||''},
   get period(){return !!state?.period},
   get hasDates(){return !!state?.dates.length},

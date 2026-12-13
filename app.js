@@ -2,6 +2,7 @@
 const $=s=>document.querySelector(s),main=$('main'),modal=$('dialog'),head=$('header'),nav=$('nav')
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const paths={
+ external:'M6 18 18 6M7 6h11v11',
  clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2',
  plus:'M5 12h14m-7-7v14',
  check:'M4 12l5 5L20 6',
@@ -452,8 +453,9 @@ function explore(){
  const picked=a.filter(r=>favorites.selected(t,r))
  const list=(star?picked:a).filter(r=>!filter||V(r,'E')===filter)
  const empty=star?'<article class="no-picks">'+icon('heart')+'<h3>'+(filter?'이 지역에는 아직 찜이 없어요':'아직 찜한 곳이 없어요')+'</h3><p>장소의 하트를 누르면 가족이 찜한 곳을 모아 볼 수 있어요.</p>'+btn('show-places','전체 보기','wide')+'</article>':''
- return '<section class="explore-controls surface">'+exploreHeading(list.length)+'<div class="explore-type">'+menu(['행사 · 가볼 곳','식당'],sub,'sub')+btn('new-place',icon('plus')+'추가','add-item',sub?'식당 추가':'장소 추가')+'</div><div class="chips">'+'<button type="button" class="pick-filter '+(star?'chosen':'')+'" data-a="star" aria-pressed="'+star+'">'+icon('heart')+'찜 <span class="pick-count">'+picked.length+'</span></button>'+['',...areas].map(v=>btn('area:'+v,esc(v||'전체'),filter===v?'chosen':'')).join('')+'</div>'+favorites.profile()+'</section>'+
- (placeList(t,list)||empty||'<article><h3>'+(a.length?'조건에 맞는 장소가 없어요':'아직 등록한 곳이 없어요')+'</h3><p>‘＋ 추가’로 가족이 찾은 '+(sub?'식당을':'장소를')+' 함께 모아 보세요.</p>'+btn('new-place',icon('plus')+(sub?'식당 추가':'장소 추가'),'wide')+'</article>')+rawButton(t)
+ return '<section class="explore-controls surface">'+exploreHeading(list.length)+'<div class="explore-type">'+menu(['행사 · 가볼 곳','식당'],sub,'sub')+'</div><div class="chips">'+'<button type="button" class="pick-filter '+(star?'chosen':'')+'" data-a="star" aria-pressed="'+star+'">'+icon('heart')+'찜 <span class="pick-count">'+picked.length+'</span></button>'+['',...areas].map(v=>btn('area:'+v,esc(v||'전체'),filter===v?'chosen':'')).join('')+'</div>'+favorites.profile()+'</section>'+
+ (placeList(t,list)||empty||'<article><h3>'+(a.length?'조건에 맞는 장소가 없어요':'아직 등록한 곳이 없어요')+'</h3><p>‘＋ 추가’로 가족이 찾은 '+(sub?'식당을':'장소를')+' 함께 모아 보세요.</p></article>')+rawButton(t)+
+ btn('new-place',icon('plus')+'<span>추가</span>','add-item place-float',sub?'식당 추가':'장소 추가')
 }
 function wxSymbol(code,night=false){
  if(!Number.isFinite(code))return '<span class="symbol waiting-symbol" aria-hidden="true">'+icon('cloud')+'</span>'
@@ -492,10 +494,11 @@ function hourChart(hours){
 }
 function weatherHeader(s,current){
  if(!Number.isFinite(current?.Q?.num))return '<div class="wxtop"><b>'+esc(weather()?.name||'날씨')+'</b></div><div class="wx-pending">'+icon('cloud')+esc(weatherAssist.label||'예보를 기다리고 있어요')+'</div>'
+ const origin=weatherAssist.label||(stamp?'공유 시트 · '+dateString(stamp)+' 확인':'')
  const name=weather()?.name||'날씨',fallback=V(weather()?.rows[28],'P').split('/')
  const desc=s.row?s.description:(fallback[1]||'').trim().replace(/-?\d+(\.\d+)?°$/,'').trim()
  const label=s.row?s.time+' · 현지 예보':'저장 예보 · '+V(current,'O').slice(5)
- return '<div class="wxtop"><b>'+esc(name)+'</b><small>'+esc(label)+'</small></div><div class="now">'+wxSymbol(current?.P?.num,current?.V?.num===0)+'<strong>'+esc(V(current,'Q')||'–')+'°</strong><div><b>'+esc(desc)+'</b><small>체감 '+esc(V(current,'R'))+'°</small></div></div><div class="wxfooter"><span>강수 <b>'+esc(V(current,'S'))+'%</b></span><span>강설 <b>'+esc(V(current,'T'))+' cm</b></span><span>바람 <b>'+esc(V(current,'U'))+' m/s</b></span></div>'+(weatherAssist.label?'<div class="wx-origin">'+icon('sync')+'<span>'+esc(weatherAssist.label)+'</span></div>':'')
+ return '<div class="wxtop"><b>'+esc(name)+'</b><small>'+esc(label)+'</small></div><div class="now">'+wxSymbol(current?.P?.num,current?.V?.num===0)+'<strong>'+esc(V(current,'Q')||'–')+'°</strong><div><b>'+esc(desc)+'</b><small>체감 '+esc(V(current,'R'))+'°</small></div></div><div class="wxfooter"><span>강수 <b>'+esc(V(current,'S'))+'%</b></span><span>강설 <b>'+esc(V(current,'T'))+' cm</b></span><span>바람 <b>'+esc(V(current,'U'))+' m/s</b></span></div>'+(origin?'<div class="wx-origin">'+icon('sync')+'<span>'+esc(origin)+'</span></div>':'')
 }
 function allTabs(){return title('전체 시트')+tabs.map(t=>btn('raw:'+t.index,icon('grid')+esc(t.name)+' '+icon('arrow'),'wide')).join('')}
 function connect(){
@@ -523,7 +526,8 @@ function render(reset=false){
  (!tabs.length?connect():({plan,book:bookings,car,find:explore,sky,all:allTabs,raw:()=>title(tabs[selected]?.name||'전체')+btn('page:all','모든 탭','text')+(tabs[selected]?full(tabs[selected]):allTabs())})[page]())
  if(!reset)for(const [sel,x] of pos)if(main.querySelector(sel))main.querySelector(sel).scrollLeft=x
  applyGridMode()
- mountainCamera.bind()
+ cityMotion.bind()
+ document.body.classList.toggle('has-place-add',!!main.querySelector('.place-float'))
  atmosphere.refresh()
  if(page==='find')favorites.status()
  if(reset)window.scrollTo(0,0)
