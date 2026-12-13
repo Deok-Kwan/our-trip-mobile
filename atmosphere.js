@@ -52,6 +52,64 @@ const atmosphere=(()=>{
  const rand=random(45),dots=Array.from({length:200},()=>[rand(),rand(),rand(),rand()])
  const stars=dots.slice(0,135).map(([x,y,z,w])=>'<i style="left:'+x*100+'%;top:'+y*100+'%;width:'+(z*1.7+.6)+'px;animation-delay:-'+w*6+'s"></i>').join('')
  layer.querySelector('.glints').innerHTML=stars
+ // Two independent curtains of light and a snow-lit valley behind the cards.
+ function polarLight(id){
+  const rnd=random(447)
+  let veil=''
+  for(let i=0;i<154;i++){
+   const x=4*i-20,base=107+32*Math.sin(x/77)+17*Math.sin(x/42+.5)
+   const height=37+43*rnd()+14*Math.cos(x/45)
+   veil+='<path d="M'+x+' '+base+'l'+(13+x/23)+' -'+height+'" stroke="url(#'+id+'ray)" stroke-width="'+(1+rnd()*5)+'" opacity="'+(.06+rnd()*.29)+'"/>'
+  }
+  return '<svg class="polar" viewBox="0 0 540 200" preserveAspectRatio="none" aria-hidden="true"><defs>'+
+  '<linearGradient id="'+id+'ray" x1="0" x2=".22" y1="1" y2="0"><stop stop-color="#7effd3"/><stop offset=".57" stop-color="#8ed0ff" stop-opacity=".5"/><stop offset="1" stop-color="#d28dff" stop-opacity="0"/></linearGradient>'+
+  '<linearGradient id="'+id+'ribbon"><stop stop-color="#68ffe7"/><stop offset=".28" stop-color="#2cebc6"/><stop offset=".57" stop-color="#54cbff"/><stop offset=".78" stop-color="#b69eff"/><stop offset="1" stop-color="#ff9fd6"/></linearGradient>'+
+  '<linearGradient id="'+id+'fade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#a88dff" stop-opacity="0"/><stop offset=".5" stop-color="#71b5ff" stop-opacity=".19"/><stop offset="1" stop-color="#42efca" stop-opacity=".64"/></linearGradient>'+
+  '<filter id="'+id+'blur" x="-40%" width="180%" y="-90%" height="280%"><feGaussianBlur stdDeviation="9"/></filter></defs>'+
+  '<g filter="url(#'+id+'blur)"><path d="M-60-40H620V149C490 129 457 56 390 78S305 142 232 91 104 207-60 96Z" fill="url(#'+id+'fade)"/>'+
+  '<path d="M-40 97C132 201 151 75 260 99S360 66 426 75 502 161 609 116" stroke="url(#'+id+'ribbon)" stroke-width="18" opacity=".83"/>'+
+  '<path d="M-34 68Q80 130 210 61T598 86" stroke="url(#'+id+'ribbon)" stroke-width="12" opacity=".49"/></g>'+
+  '<g>'+veil+'</g><path d="M-20 104C80 181 145 92 242 108S357 63 425 80 501 160 578 124" stroke="url(#'+id+'ribbon)" stroke-width="2" opacity=".31"/></svg>'
+ }
+ function winterValley(){
+  const rng=random(558),points=[]
+  for(let x=0;x<=540;x+=6){
+   const y=140+48*Math.sin((x-78)/102)+16*Math.sin(x/19)+rng()*10
+   points.push([x,Math.round(y)])
+  }
+  const profile=points.map(p=>p.join(' ')).join(' L')
+  const snow=points.slice().reverse().map(([x,y])=>x+' '+(y+Math.round(rng()*32+3))).join(' L')
+  let windows='',trees='',town='',glints=''
+  for(let i=0;i<320;i++){
+   const x=rng()*540,y=222+34*Math.sin((x-64)/148)+rng()*39
+   const tint=['#ffcb8b','#ff9d65','#ffe3b5','#a8edff'][i%4]
+   windows+='<circle cx="'+x+'" cy="'+y+'" r="'+(.45+rng()*1.13)+'" fill="'+tint+'"/>'
+   if(i%10===0)glints+='<ellipse cx="'+x+'" cy="'+y+'" rx="9" ry="5" fill="'+tint+'" opacity=".6"/>'
+  }
+  for(let x=-15;x<550;){
+   const w=8+Math.floor(rng()*18),h=12+Math.floor(rng()*52),y=333-h
+   town+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+(rng()>.45?'#152947':'#10213a')+'"/><path d="M'+x+' '+y+'h'+w+'" stroke="#75abd5" stroke-width="1.3"/>'
+   for(let a=3;a<w-2;a+=5)for(let b=y+4;b<330;b+=7)if(rng()>.49)town+='<rect x="'+(x+a)+'" y="'+b+'" width="2.4" height="3.7" fill="'+(rng()>.36?'#ffd080':'#89c7f9')+'"/>'
+   x+=w+1
+  }
+  for(let x=-12;x<=552;x+=10+Math.floor(rng()*13)){
+   const k=.18+rng()*.45+Math.pow(Math.abs(x-270)/270,5)*1.06
+   const y=345+Math.floor(rng()*22)
+   trees+='<g transform="translate('+x+' '+y+') scale('+k+')"><path d="M0 -92L15 -58H9L20 -36H13L27 -10H4V0H-4V-10H-27L-13 -36H-20L-10 -58H-15Z" fill="#081b36"/><path d="M0-92l12 29-9-6-4 3-5-4-8 8ZM-9-56l-9 18 10-8 9 3 4-6 12 9-9-16-8 4ZM-13-34l-10 19 10-8 9 5-3-10Z" fill="#9dcae6" opacity=".82"/></g>'
+  }
+  return '<svg class="valley" viewBox="0 0 540 450" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="far-peak" x1="0" x2=".25" y1="0" y2="1"><stop stop-color="#4e75af"/><stop offset="1" stop-color="#0e2747"/></linearGradient><filter id="bokeh"><feGaussianBlur stdDeviation="6"/></filter></defs>'+
+  '<path fill="url(#far-peak)" d="M'+profile+'V450H0Z"/><path d="M'+profile+'L'+snow+'Z" fill="#a4d7ff" opacity=".64"/>'+
+  '<path fill="#1b3960" d="M0 126L41 151 74 143 180 213 231 193 278 211 391 177 430 182 540 118V450H0Z"/>'+
+  '<path fill="#0e2850" d="M0 181Q146 226 229 236T540 163V450H0Z"/>'+
+  '<g filter="url(#bokeh)">'+glints+'</g><g class="town-dots">'+windows+'</g>'+
+  '<path d="M0 242Q98 267 142 285T315 270T540 241V450H0Z" fill="#0e203b"/>'+town+
+  '<path fill="#54749a" d="M0 319Q201 337 316 327T540 311V450H0Z"/>'+trees+
+  '<path d="M0 338Q107 368 245 347T540 346V450H0Z" fill="#122b4e"/></svg>'
+ }
+ const vista=document.createElement('div')
+ vista.className='vista'
+ vista.innerHTML=polarLight('north')+winterValley()
+ layer.insertBefore(vista,canvas)
  function cityscape(){
   const rng=random(731)
   let houses='',trees='',stars=''
@@ -81,7 +139,7 @@ const atmosphere=(()=>{
   '<path d="M0 196Q124 182 240 194T412 195T520 185V220H0Z" fill="var(--peak)"/>'+trees+
   '<path d="M0 202Q115 187 245 206T520 201V220H0Z" fill="#f1f8ff" opacity=".94"/></svg>'
  }
- const drawing=cityscape()
+ const drawing=polarLight('banner')+cityscape()
  const badgeIcons={
   snow:'M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 4l3 3 3-3M9 20l3-3 3 3M3 11l4-1-1-4M18 18l-1-4 4-1M6 18l1-4-4-1M21 11l-4-1 1-4',
   rain:'M6 15a5 5 0 0 1 0-10 7 7 0 0 1 13 4 3 3 0 0 1 0 6M9 14l-2 5m7-5l-3 7m7-7l-2 5',
@@ -140,6 +198,7 @@ const atmosphere=(()=>{
    state=s
    root.dataset.phase=s.phase;root.dataset.weather=s.mode;root.dataset.light=s.dark?'dark':'bright'
    colors.forEach((name,i)=>root.style.setProperty('--'+name,s.colors[i]))
+   root.style.setProperty('--curtain',String(.94-s.haze*.48))
    root.style.setProperty('--clouds',String(.09+s.haze*.78))
    root.style.setProperty('--stars',String(s.moon?(.94-s.haze)*.92:0))
    root.style.setProperty('--body-light',String(Math.max(.06,1-s.haze*1.15)))

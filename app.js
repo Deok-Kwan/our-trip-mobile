@@ -2,6 +2,9 @@
 const $=s=>document.querySelector(s),main=$('main'),modal=$('dialog'),head=$('header'),nav=$('nav')
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const paths={
+ phone:'M7 3l3 5-2 3q2 4 5 5l3-2 5 3-1 4C11 22 2 13 3 4z',
+ chat:'M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2M7 9h10m-10 4h6',
+ headset:'M3 14v-3a9 9 0 0 1 18 0v5q0 5-6 5h-3M3 11h4v7H5a2 2 0 0 1-2-2zM21 11h-4v7h2a2 2 0 0 0 2-2z',
  calendar:'M4 5h16v16H4zM4 10h16M8 3v4m8-4v4M8 14h2m4 0h2m-8 4h2',
  ticket:'M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4zM15 6v2m0 3v2m0 3v2',
  car:'M3 16v-5l3-7h12l3 7v6H3zM3 11h18M6 14h2m8 0h2M5 17v3m14-3v3',
@@ -110,7 +113,7 @@ function field(c,copy=false,raw=false){
  if(embedded)return embedded+(c.note?'<small class="note">'+esc(c.note)+'</small>':'')
  let body=esc(c.v)
  if(c.checked!==undefined)body=(c.checked?'☑ ':'☐ ')+body
- if(c.link&&c.link.startsWith(orig())&&page!=='raw'&&c.link.includes('range=A72'))body=btn('delay',body,'text')
+ if(c.link&&c.link.startsWith(orig())&&page!=='raw'&&c.link.includes('range=A72'))body=btn('delay',esc(c.v.split(' · ')[0].split('+81')[0].trim())+' · 지연 대응 보기 '+icon('arrow'),'text')
  else if(c.link)body=anchor(c.link,(body&&body!==esc(c.link)?body:'링크 열기')+' ↗')
  if(c.loc&&!c.link)body=btn('internal:'+c.loc,body||'시트 이동','text')
  if(c.img)body+=btn('image:'+c.img,'<img src="'+esc(c.img)+'" alt="안내 사진 '+c.n+'" loading="lazy">','photo')
@@ -220,12 +223,35 @@ function bookings(){
  }
  return html+rawButton(t)
 }
+function rentalHelp(t){
+ const r=t.rows
+ const support='https://kr.trip.com/pages/support'
+ const korean=V(r[90],'C').match(/\+82-2-6917-8777/)?.[0]||'+82-2-6917-8777'
+ const branch=V(r[3],'A').match(/\+81(?:-\d+){2,4}/)?.[0]
+ const hours=V(r[90],'A').match(/\d{2}:\d{2}\s*[~–-]\s*\d{2}:\d{2}/)?.[0]||'08:00~24:00'
+ const call=(number,label)=>'<a class="hotline" href="tel:'+number.replace(/-/g,'')+'">'+icon('phone')+'<b>'+label+'</b><span>'+number+'</span></a>'
+ return '<article class="assist"><div class="assist-head">'+icon('headset')+'<h3>트립닷컴 한국어 상담</h3><small>한국·일본 '+esc(hours)+'</small></div>'+
+ '<div class="assist-actions">'+anchor(support,icon('chat')+'고객센터 · 채팅 ↗','chatgo')+btn('helptext',icon('copy')+'지연 시 도움','saygo')+'</div>'+
+ '<p>앱 무료 통화 · 고객센터 → 전화 문의 → 인터넷 전화</p>'+
+ call(korean,'한국어 상담')+(branch?call(branch,'영업소 · 일본어'):'')+
+ '<small class="cost">일반 전화는 국제전화·로밍 요금이 발생할 수 있어요.</small></article>'
+}
+function assistanceText(){
+ const rows=tab('렌터카 수령')?.rows
+ if(!rows)return
+ const ko=V(rows[81],'A'),jp=V(rows[94],'A')
+ const open='https://kr.trip.com/pages/support'
+ popup('렌터카 수령이 늦어질 때','<div class="help-body"><article><h3>트립닷컴 채팅에 보내기</h3><p>예약 계정으로 로그인한 뒤 채팅에서 렌터카 예약을 선택하세요. 자동 응답이 나오면 “한국어 상담원과 연결해 주세요”라고 입력하세요.</p>'+
+ (ko?'<div class="scriptbox">'+esc(ko)+'</div>'+btn('copy:'+ko,icon('copy')+'한국어 문구 복사','primary'):'')+
+ anchor(open,'트립닷컴 고객센터 열기 ↗','wide')+'<p>'+field(rows[87]?.A)+'</p></article>'+
+ (jp?'<article><h3>공항 직원에게 보여주기</h3><div lang="ja" class="scriptbox">'+esc(jp)+'</div><p>'+field(rows[98]?.A)+'</p>'+btn('copy:'+jp,icon('copy')+'일본어 문구 복사','wide')+'</article>':'')+
+ '<article><h3>앱에서 한국어 상담 연결</h3><p>'+field(rows[76]?.C)+'</p><p>'+field(rows[77]?.C)+'</p><p>'+field(rows[89]?.C)+'</p><p>'+field(rows[91]?.C)+'</p><small>인터넷 통화에는 Wi-Fi 또는 모바일 데이터가 필요합니다.</small></article></div>')
+}
 function car(){
  const t=tab('렌터카 수령')
  if(!t)return allTabs()
  const labels=['수령','반납','준비물','지연 대응']
- const phone=V(t.rows[3],'A').match(/\+\d[\d-]+/)?.[0]
- const html='<div class="drivehead">'+icon('car')+'<h2>렌터카 안내</h2><span>'+esc(V(t.rows[1],section===1?'G':'A').split('|')[0])+'</span></div>'+menu(labels,section,'section')+(phone&&[0,3].includes(section)?'<a class="wide" href="tel:'+phone.replace(/-/g,'')+'">영업소 전화 · '+phone+'</a>':'')
+ const html='<div class="drivehead">'+icon('car')+'<h2>렌터카 안내</h2><span>'+esc(V(t.rows[1],section===1?'G':'A').split('|')[0])+'</span></div>'+menu(labels,section,'section')+rentalHelp(t)
  const range=[[1,53],[1,23],[54,71],[72,100]][section]
  let out=''
  for(const n of t.nums.filter(n=>n>=range[0]&&n<=range[1])){
@@ -450,6 +476,7 @@ document.addEventListener('click',async e=>{
   zoom.showModal()
   return
  }
+ if(a==='helptext')return assistanceText()
  if(a==='forecast')return forecastDetail(forecast()[+v])
  if(a==='jump')return document.getElementById(v)?.scrollIntoView({behavior:'smooth',block:'start'})
  if(a==='overview'){const mini=$('.wxgrid').classList.toggle('mini');b.textContent=mini?'크게 보기':'한눈에 보기';set('mini',mini?'1':'0');return}

@@ -77,3 +77,51 @@ body{isolation:isolate;min-height:100vh}
 [data-light=dark] .wxday:not(.today) .wxdate{background:#234866}
 [data-light=dark] .wxday.travel .wxdate{background:#0953a5}
 @media(prefers-reduced-motion:reduce){.hero .meteor{display:none}}
+/* The northern lights are decorative, independent of the forecast. */
+.vista,.polar{display:none}
+[data-light=dark] .vista{display:block;position:absolute;inset:0;overflow:hidden}
+[data-light=dark] #atmosphere{background:radial-gradient(ellipse 85% 30% at 7% 23%,#11606570,transparent),radial-gradient(ellipse 70% 36% at 94% 39%,#664d9e8a,transparent),linear-gradient(174deg,#060f29 0%,#132f61 37%,#335699 57%,#60458a 67%,#1d3456 80%)}
+[data-phase=dusk] #atmosphere{background:radial-gradient(ellipse 73% 35% at 0 23%,#3564987d,transparent),radial-gradient(ellipse 80% 38% at 100% 35%,#bf558a85,transparent),linear-gradient(171deg,#111636,#323570 48%,#995a90 64%,#172c55 83%)}
+[data-light=dark] .polar,[data-light=dark] .valley{display:block;position:absolute;pointer-events:none;stroke:none}
+.vista>.polar{width:144%;height:49%;left:-22%;top:-4%;opacity:var(--curtain);animation:aurora 22s ease-in-out infinite alternate;transform-origin:center}
+.vista>.valley{width:100%;bottom:0;height:57%;opacity:.92}
+[data-light=dark] .ridge{display:none}
+[data-light=dark] .hero .polar{inset:-9% auto auto -18%;width:136%;height:78%;opacity:var(--curtain);z-index:-5;animation:aurora 17s ease-in-out infinite alternate-reverse}
+[data-light=dark] .hero .celestial{z-index:-4}
+[data-light=dark] .hero{border-color:#bbdafe59;background:linear-gradient(162deg,#071533 3%,var(--sky-top) 24%,var(--sky-mid) 61%,var(--sky-edge) 84%);box-shadow:0 7px 20px #05153040,inset 0 0 24px #bfdfff13}
+[data-light=dark] .hero:before{background:linear-gradient(90deg,#071736e0,rgba(7,22,59,.54) 40%,transparent 71%)}
+[data-light=dark] .hero-stars{opacity:calc(.28 + var(--stars)*.7)}
+[data-light=dark] .hero .lit{filter:drop-shadow(0 0 2px #ffbf70)}
+[data-light=dark] .tower-time{filter:drop-shadow(0 0 2px #ff8421)}
+.town-dots{animation:town 3.5s ease-in-out alternate infinite}
+@keyframes aurora{0%{transform:translate(-5%,1%) scale(1,1) skewX(-6deg)}55%{transform:translate(5%,7%) scale(1.05,1.08) skewX(5deg)}100%{transform:translate(8%,-3%) scale(1.13,.92) skewX(10deg)}}
+@keyframes town{from{opacity:.7}to{opacity:1}}
+[data-light=dark] header{background:linear-gradient(105deg,#091730e8,#12294bcd 49%,#162444dc);border-color:#ffffff21}
+[data-light=dark] nav:not([hidden]){background:linear-gradient(110deg,#0c203be6,#10213ced);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+[data-light=dark] nav .active{background:linear-gradient(180deg,#4cf7dc23,transparent);border-radius:14px;color:#93f8eb;text-shadow:0 0 12px #56e5e440}
+[data-light=dark] nav .active svg{filter:drop-shadow(0 0 4px #67fff075)}
+[data-light=dark] .days button:not(.chosen),[data-light=dark] .chips button:not(.chosen),[data-light=dark] .segments button:not(.chosen){color:#deecff;background:#0c1c3eab;border-color:#b0ddff5c}
+[data-light=dark] .days button strong{color:white}
+[data-light=dark] .days button.chosen,[data-light=dark] .chips button.chosen,[data-light=dark] .segments button.chosen{background:linear-gradient(143deg,#a1ffea,#8fd5ff);border-color:#e1fff6;color:#102b46;box-shadow:0 4px 15px #398fda3b}
+[data-light=dark] .days button.chosen strong{color:#102b46}
+[data-light=dark] .route h2 i{color:#a6f7ed}
+[data-light=dark] .route,[data-light=dark] main>.title,[data-light=dark] .time,[data-light=dark] .bkheader,[data-light=dark] main>p,[data-light=dark] main>section>.title,[data-light=dark] .wxhint{ text-shadow:0 1px 4px #031831,0 0 10px #071730}
+[data-light=dark] .route div,[data-light=dark] main>.title small,[data-light=dark] .time small,[data-light=dark] main>p,[data-light=dark] main>p a,[data-light=dark] main>section>.title small,[data-light=dark] main>section>.title .text,[data-light=dark] .wxhint>*{color:#eff7ff}
+[data-light=dark] .weather{background:linear-gradient(115deg,#132e52e6,#15315ab8);border:1px solid #9fccff73;color:#f4faff}
+[data-light=dark] .weather strong{color:#98dcff}
+[data-light=dark] .weather strong i{color:#ffc095}
+[data-light=dark] .weather small{color:#cee4fd}
+[data-light=dark] .event article,[data-light=dark] .rental article,[data-light=dark] .place:not(dialog .place),[data-light=dark] .tile,[data-light=dark] .assist{color:#f8fbff;background:linear-gradient(127deg,#102343f5,#162c50e8);border:1px solid #afd8ff46;box-shadow:inset 0 1px 0 #ffffff0a,0 5px 18px #04132d25}
+[data-light=dark] .event p,[data-light=dark] .rental p,[data-light=dark] main .place p,[data-light=dark] main .place small,[data-light=dark] .tile-label small,[data-light=dark] .assist p,[data-light=dark] .assist small{color:#c9def6}
+[data-light=dark] .event aside,[data-light=dark] .assist .cost{color:#e0f2ff;background:#769fd426}
+[data-light=dark] .event .text,[data-light=dark] .rental :is(.copy,.text,a),[data-light=dark] main .place a,[data-light=dark] .hotline{color:#9ed7ff}
+[data-light=dark] .rental .lead,[data-light=dark] .assist-head{color:#fff}
+[data-light=dark] .rental .lead+.line,[data-light=dark] .hotline:first-of-type,[data-light=dark] main .place>small{color:#96f0dd}
+[data-light=dark] .rental .line+.line,[data-light=dark] .hotline,[data-light=dark] main .place .pair+.pair{border-color:#bae1ff2b}
+[data-light=dark] .drivehead{background:linear-gradient(120deg,#142f55cf,#086665d4);border:1px solid #a8e5f350}
+[data-light=dark] .assist .chatgo{background:#266ad5}
+[data-light=dark] .assist .saygo{color:#aaffeb;background:#174d5b}
+[data-light=dark] main .place .inline-photo small:not([hidden]){color:#44576c}
+[data-light=dark] .wxhero{background:linear-gradient(110deg,#0d1e42e8,#19365ca3);border-color:#bbf5ff6b}
+@media(min-width:800px){.vista>.valley{width:100%;height:68%}}
+@media(prefers-reduced-motion:reduce){.vista .polar,.town-dots,.hero .polar{animation:none!important}}

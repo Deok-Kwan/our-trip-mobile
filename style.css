@@ -340,3 +340,22 @@ dialog .place{margin-top:0;padding:13px}
 @media(min-width:560px){.cols-3 .tile-cover{aspect-ratio:1.45}.cols-3 .tile-label strong{font-size:15px}.cols-3 .tile-label small{font-size:12px}.cols-3 .tile-label{padding:11px 13px 14px}}
 .tile-label strong{word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
 @media(max-width:365px){.explore-heading~.chips button{padding-inline:9px;font-size:12px}.explore-heading~.chips{gap:5px}}
+.assist{padding:0;overflow:hidden}
+.assist-head,.assist-actions,.hotline,.chatgo{display:flex;align-items:center}
+.assist-head{padding:12px 14px 5px;gap:7px;color:#134284}
+.assist-head h3{margin:0;font-size:16px}
+.assist-head small{margin-left:auto;font-size:11px;font-weight:600}
+.assist-actions{gap:8px;padding:9px 13px 2px}
+.assist-actions>*{border-radius:12px;min-height:44px;font-size:14px;gap:6px;font-weight:650;justify-content:center}
+.assist-actions svg,.hotline svg{width:17px;height:17px}
+.chatgo{flex:1.4;background:#1558bd;color:white}
+.saygo{flex:1;color:#085d62;background:#dcf3ee}
+.assist p,.assist .cost{margin:0;font-size:12px;padding:8px 14px 10px;word-break:keep-all}
+.hotline{border-top:1px solid #e2eaf4;margin:0 13px;font-size:14px;min-height:44px;gap:7px}
+.hotline span{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hotline+.hotline{color:#435a70}
+.assist .cost{font-size:11px;background:#f4f8fd}
+.help-body p{margin:10px 0}
+.scriptbox{padding:13px;border-radius:12px;background:#eaf3ff;white-space:pre-line;line-height:1.65;user-select:text}
+.scriptbox:lang(ja){font-size:19px;word-break:normal;line-height:1.68}
+@media(max-width:365px){.assist-head,.assist-actions{padding-inline:10px}.assist-head{gap:4px}.assist-head h3{font-size:14px}.assist-head svg{width:17px}.assist-actions>*{font-size:12px}.hotline{margin-inline:10px;font-size:13px;gap:4px}.assist .cost,.assist p{padding-inline:10px}}
