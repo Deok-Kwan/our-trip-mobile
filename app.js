@@ -34,8 +34,15 @@ function popup(heading,html){
  if(!modal.open)modal.showModal()
  modal.scrollTop=0
 }
+// Replace only the unavailable asset. A new photo in the sheet takes precedence.
+const tourPoster='https://officialsite.cds-jp.online/prod/board/106/86/29915/c9422f5e11594c0684a0efbc876352b1.webp'
+function photoSource(c){
+ if(!c?.photo?.endsWith('/e56a4d39e8b253432f12651d7753ef2b.jpg'))return c?.photo
+ const row=tabs.find(t=>t.cells[c.ref]===c)?.rows[c.n]
+ return /&team.*mark\s+on\s+you/i.test(V(row,'G'))?tourPoster:c.photo
+}
 function media(c){
- const url=c.photo||c.link
+ const url=photoSource(c)||c.link
  if(!/^https:\/\//i.test(url))return ''
  let u
  try{u=new URL(url)}catch{return ''}
@@ -50,7 +57,7 @@ function media(c){
  }
  if(/\.(mp4|webm|m4v|mov)$/i.test(u.pathname))return '<video controls playsinline preload="metadata" src="'+esc(url)+'"></video>'
  if(c.photo||/\.(jpe?g|png|gif|webp|avif)$/i.test(u.pathname)){
-  const caption=label.replace(/크게 보기/g,'').trim()
+  const caption=url===tourPoster?'공식 투어 포스터':label.replace(/크게 보기/g,'').trim()
   return '<figure class="inline-photo" data-tab="'+esc(c.photo?tabs.find(t=>t.cells[c.ref]===c)?.name:'')+'" data-ref="'+esc(c.ref)+'">'+(caption?'<figcaption>'+caption+'</figcaption>':'')+btn('image:'+url,'<img loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="'+(caption||'장소 사진')+'" src="'+esc(url)+'">','photo')+'<small hidden>'+icon('pin')+' 원본 사진을 표시할 수 없어요.</small></figure>'
  }
  return ''
@@ -96,9 +103,10 @@ document.addEventListener('error',async e=>{
  if(button===f){image.hidden=true;return}
  button.hidden=true;f.querySelector('small').hidden=false
 },true)
-function field(c,copy=false){
+function field(c,copy=false,raw=false){
  if(!c)return ''
  const embedded=media(c)
+ if(photoSource(c)===tourPoster)return embedded+'<small class="note">'+anchor('https://www.andteam-official.jp/news/d6fe308a947f','출처 · &amp;TEAM 공식 공연 공지 ↗')+'</small>'+(raw&&c.note?'<small>원본 메모 · '+esc(c.note)+'</small>':'')
  if(embedded)return embedded+(c.note?'<small class="note">'+esc(c.note)+'</small>':'')
  let body=esc(c.v)
  if(c.checked!==undefined)body=(c.checked?'☑ ':'☐ ')+body
@@ -111,7 +119,7 @@ function field(c,copy=false){
  return body
 }
 function rawRow(t,n){
- return '<article class="raw"><small>'+esc(t.name)+' · '+n+'행</small>'+Object.values(t.rows[n]||{}).map(c=>'<div><b>'+c.ref+'</b><div>'+field(c)+(c.f?'<details><summary>수식</summary><code>'+esc(c.f)+'</code></details>':'')+'</div></div>').join('')+'</article>'
+ return '<article class="raw"><small>'+esc(t.name)+' · '+n+'행</small>'+Object.values(t.rows[n]||{}).map(c=>'<div><b>'+c.ref+'</b><div>'+field(c,false,true)+(c.f?'<details><summary>수식</summary><code>'+esc(c.f)+'</code></details>':'')+'</div></div>').join('')+'</article>'
 }
 function rawButton(t){return t?btn('raw:'+t.index,icon('grid')+' '+esc(t.name)+' 전체 행 보기','wide'):''}
 function full(t){return '<div class="sheet">'+t.nums.map(n=>rawRow(t,n)).join('')+'</div>'}
@@ -146,7 +154,7 @@ function lodging(r){
 function gallery(rows){
  const photos=rows.filter(r=>r.H?.photo||r.H?.img)
  if(!photos.length)return ''
- return '<div class="gallery">'+photos.map(r=>'<button type="button" data-a="jump:spot'+r.H.n+'" class="inline-photo" data-tab="'+esc(tab('행사·가볼 곳')?.name)+'" data-ref="'+r.H.ref+'"><img loading="lazy" referrerpolicy="no-referrer" alt="" src="'+esc(r.H.photo||r.H.img)+'"><span>'+esc(V(r,'G'))+'</span></button>').join('')+'</div>'
+ return '<div class="gallery">'+photos.map(r=>'<button type="button" data-a="jump:spot'+r.H.n+'" class="inline-photo" data-tab="'+esc(tab('행사·가볼 곳')?.name)+'" data-ref="'+r.H.ref+'"><img loading="lazy" referrerpolicy="no-referrer" alt="" src="'+esc(photoSource(r.H)||r.H.img)+'"><span>'+esc(V(r,'G'))+'</span></button>').join('')+'</div>'
 }
 function spark(hours){
  if(!hours.length)return ''
@@ -373,7 +381,7 @@ document.addEventListener('click',async e=>{
  if(a==='copy'){try{await navigator.clipboard.writeText(v);if(modal.open)b.textContent='복사 완료';else toast('복사했어요')}catch{popup('길게 눌러 복사','<p>'+esc(v)+'</p>')}return}
  if(a==='menu')return settings()
  if(a==='search'){popup('전체 검색','<input id="query" type="search" placeholder="장소, 항공편, 예약 정보" aria-label="검색어"><div id="results"></div>');$('#query').oninput=e=>search(e.target.value);$('#query').focus();return search('')}
- if(a==='image')return popup('안내 사진','<img class="zoom" src="'+esc(v)+'" alt="확대 사진">')
+ if(a==='image')return popup(v===tourPoster?'공식 투어 포스터':'안내 사진','<img class="zoom" src="'+esc(v)+'" alt="확대 사진">')
  if(a==='forget')return popup('연결을 해제할까요?',btn('clear','저장 정보 삭제','primary')+btn('close','취소','wide'))
  if(a==='internal'){const t=tabs.find(x=>v.includes(x.name));if(t){selected=t.index;page='raw'}else return window.open(orig()+'#'+v,'_blank','noopener')}
  if(a==='clear'){
