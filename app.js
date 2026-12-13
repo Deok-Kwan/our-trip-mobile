@@ -292,7 +292,7 @@ function itineraryCard(r,events){
  const date=V(r,'B').replace(/\.\s*(?=\d)/g,'.')
  const header='<div class="timeline-head"><div><h2 id="timeline-title">'+esc(V(r,'A'))+' 일정</h2><small>'+esc(date)+' · 총 '+events.length+'개</small></div>'+
   '<div class="timeline-view" role="group" aria-label="일정 표시 방식">'+choice('brief','요약')+choice('detail','상세')+'</div>'+btn('new-event',icon('plus')+'추가','add-item','일정 추가')+'</div>'
- return '<article class="timeline surface" data-view="'+itineraryView+'" aria-labelledby="timeline-title">'+header+
+ return '<article class="timeline surface" data-view="'+itineraryView+'" aria-labelledby="timeline-title">'+header+familyEditor.planCards()+
   '<ol id="day-stops" role="list">'+events.map(itineraryStop).join('')+'</ol>'+(!events.length?'<p>이날 등록된 일정이 없습니다.</p>':'')+'</article>'
 }
 function plan(){
@@ -450,8 +450,10 @@ function placeCard(r){
  Object.values(r).filter(c=>c.col>='H'&&media(c)).map(c=>field(c)).join('')+placeHoursSource(r.B,hoursLabel)+
  Object.values(r).filter(c=>(c.col>='H'||c.col==='D')&&!media(c)).map(c=>'<div class="pair"><small>'+esc(V(t?.rows[4],c.col))+'</small><div>'+field(c)+'</div></div>').join('')+'</article>'
 }
-// A fresh app session always starts with the full single-column cards.
-let exploreColumns=1,preferredColumns=1
+// Default to two columns; keep an explicit choice on this device.
+const exploreDefault=2,storedColumns=Number(get('explore-columns'))
+let preferredColumns=[1,2,3].includes(storedColumns)?storedColumns:exploreDefault
+let exploreColumns=Math.min(preferredColumns,reading.maxColumns)
 window.refreshGridSize=()=>{
  const n=Math.min(preferredColumns,reading.maxColumns)
  if(page==='find'&&tabs.length){
@@ -642,7 +644,7 @@ async function loadTrip(manual,bypass){
  const run=epoch
  busy=true;bar()
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000)
- let changed=false,prev=failed,wasSaved=saved,restored=false
+ let changed=false,prev=failed,wasSaved=saved,restored=false,planRestored=false
  const before=tabs
  try{
  const resp=await fetch(orig().replace('/edit','/export?format=xlsx')+(bypass?'&fresh='+Date.now():''),{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal})
@@ -653,13 +655,14 @@ async function loadTrip(manual,bypass){
  try{await storage('put',data);saved=true}catch{saved=false}
  if(run!==epoch)return
  restored=familyEditor.additions.reconcile()
+ planRestored=familyEditor.reconcilePlan()
  if(manual)toast(changed?'새 내용을 불러왔어요':'최신 상태입니다')
  }catch{if(run===epoch){failed=true;if(manual)toast('인터넷과 시트 공유 권한을 확인하세요')}}
  finally{
  clearTimeout(timer)
  if(run===epoch){
   busy=false
-  if((changed&&needsRender(before))||(restored&&page==='find')||prev!==failed||wasSaved!==saved||!tabs.length)render()
+  if((changed&&needsRender(before))||(restored&&page==='find')||(planRestored&&page==='plan')||prev!==failed||wasSaved!==saved||!tabs.length)render()
   else bar()
  }
  }
@@ -670,6 +673,7 @@ document.addEventListener('click',async e=>{
  if(!b)return
  const [a,...rest]=b.dataset.a.split(':'),v=rest.join(':')
  if(['new-place','new-event','edit-event','join-editor'].includes(a))return familyEditor.open(a,v)
+ if(a.startsWith('plan-'))return familyEditor.planAction(a,v)
  if(a.startsWith('place-'))return familyEditor.additions.action(a,v)
  if(a==='reading')return reading.open()
  if(a==='heart')return favorites.toggle(b,v)
@@ -687,6 +691,7 @@ document.addEventListener('click',async e=>{
  if(a==='columns'&&[1,2,3].includes(+v)){
   if(+v>reading.maxColumns)return
   preferredColumns=+v
+  set('explore-columns',String(v))
   if(exploreColumns===+v)return
   exploreColumns=+v
   render(false)
@@ -739,7 +744,7 @@ document.addEventListener('click',async e=>{
  if(a==='clear'){
   epoch++;busy=false;inFlight=null;favorites.detach();familyEditor.detach();weatherAssist.detach(true);tripLink.forget(id);set('id','');set('pending','')
   try{await storage('delete')}catch{if(saved)return popup('삭제 실패','브라우저 설정에서 사이트 데이터를 삭제하세요.')}
-  set('id','');set('rental-marks','');id=null;sheetImages.clear();dispose(tabs);tabs=[];signature='';failed=saved=false;preferredColumns=exploreColumns=1;itineraryView='detail';page='plan';history.replaceState(null,'',location.href.split('#')[0])
+  set('id','');set('rental-marks','');id=null;sheetImages.clear();dispose(tabs);tabs=[];signature='';failed=saved=false;set('explore-columns','');preferredColumns=exploreDefault;exploreColumns=Math.min(exploreDefault,reading.maxColumns);itineraryView='detail';page='plan';history.replaceState(null,'',location.href.split('#')[0])
  }
  if(a==='connect'){
  const invitation=tripLink.split($('#url').value),next=invitation.id
