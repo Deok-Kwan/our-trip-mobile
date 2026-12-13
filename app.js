@@ -162,7 +162,7 @@ function spark(hours){
  const points=t.map((v,i)=>[8+i*304/(hours.length-1||1),17+(hi-v)*43/(hi-lo||1)])
  const line='M'+points.map(x=>x.join(' ')).join(' L')
  const ticks=[...new Set([0,6,12,18,hours.length-1])].filter(i=>points[i])
- const labels=ticks.map(i=>'<text font-size="10" fill="#567687" x="'+points[i][0]+'" y="82" text-anchor="middle">'+esc(V(hours[i],'O').slice(-5,-3))+'</text>').join('')
+ const labels=ticks.map(i=>'<text font-size="10" fill="#567687" x="'+points[i][0]+'" y="82" text-anchor="middle">'+String(Math.round(hours[i].O.num*24)%24).padStart(2,'0')+'</text>').join('')
  const dots=[...new Set([t.indexOf(lo),t.indexOf(hi)])].map(i=>'<circle cx="'+points[i][0]+'" cy="'+points[i][1]+'" r="3.5" fill="white" stroke="#008780" stroke-width="2"/><text font-size="11" font-weight="700" fill="#006b67" x="'+Math.max(16,Math.min(303,points[i][0]))+'" y="'+(points[i][1]-7)+'" text-anchor="middle">'+t[i]+'°</text>').join('')
  return '<svg class="spark" viewBox="0 0 320 88" role="img" aria-label="하루 기온 추이"><defs><linearGradient id="sparkfill" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#58cebc" stop-opacity=".46"/><stop offset="1" stop-color="#58cebc" stop-opacity=".06"/></linearGradient></defs><path d="'+line+' L312 69 H8 Z" fill="url(#sparkfill)"/><path d="'+line+'" stroke="#008780" stroke-width="2.5"/>'+dots+labels+'</svg>'
 }
@@ -307,7 +307,13 @@ function dayWeather(o,i){
 function forecastDetail(o){
  popup(o.date,'<div class="focuswx">'+wxSymbol(o.code)+'<h2>'+esc(o.desc)+'</h2><div class="degrees"><b>최고 '+esc(o.hi)+'</b><b>최저 '+esc(o.lo)+'</b></div></div><div class="wxstats">'+[o.rain,o.snow,'최저 체감 '+V(o.raw,'G')+'°','최대 풍속 '+V(o.raw,'H')+' m/s'].map(v=>'<div>'+esc(v)+'</div>').join('')+'</div>')
 }
+function hourLabel(row,current){
+ if(row===current)return '지금'
+ const hour=Math.round(row.O.num*24)%24
+ return String(hour).padStart(2,'0')+'시'
+}
 function hourChart(hours){
+ const nowRow=atmosphere.local().row
  const temps=hours.map(r=>r.Q?.num).filter(Number.isFinite)
  if(!temps.length)return '<p>시간별 예보 갱신 대기 중</p>'
  const min=Math.min(...temps),max=Math.max(...temps),w=hours.length*50,peak=Math.max(0.1,...hours.map(r=>r.T?.num||0))
@@ -316,7 +322,7 @@ function hourChart(hours){
  const line='<svg class="curve" viewBox="0 0 '+w+' 96" role="img" aria-label="24시간 기온 변화"><defs><linearGradient id="fill" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#4bd6c0" stop-opacity=".5"/><stop offset="1" stop-color="#e2f9f5" stop-opacity=".15"/></linearGradient></defs><path fill="url(#fill)" d="'+path+' V96 H0Z"/><path fill="none" stroke="#00847f" stroke-width="3" d="'+path+'"/>'+pts.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="4" fill="#fff" stroke="#00847f" stroke-width="2"/>'+(i===temps.indexOf(min)||i===temps.indexOf(max)?'<text x="'+x+'" y="'+(y>50?y+16:y-7)+'" text-anchor="middle" font-size="12" fill="#00675e" font-weight="700">'+temps[i]+'°</text>':'')).join('')+'</svg>'
  const row=(label,cls,fn)=>'<div class="wxrow '+cls+'"><b>'+label+'</b>'+hours.map((r,i)=>'<span>'+fn(r,i)+'</span>').join('')+'</div>'
  return '<div class="hourpan" tabindex="0" aria-label="좌우로 넘기는 시간별 날씨">'+
- row('현지 시각','clocks',(r,i)=>i===0?'지금':V(r,'O').slice(-5,-3)==='00'?'내일 0시':esc(V(r,'O').slice(-5,-3))+'시')+
+ row('현지 시각','clocks',r=>hourLabel(r,nowRow))+
  row('날씨','houricons',r=>wxSymbol(r.P?.num,r.V?.num===0))+
  '<div class="wxrow plot"><b><span>최고<br>'+max+'°</span><span>최저<br>'+min+'°</span></b>'+line+'</div>'+
  row('기온 °C','temprow',r=>esc(V(r,'Q')))+row('체감 °C','feelrow',r=>esc(V(r,'R')))+
@@ -324,13 +330,18 @@ function hourChart(hours){
  row('강설 cm','snowrow',r=>'<i style="height:'+bounded((r.T?.num||0)/peak*100)+'%"></i>'+esc(V(r,'T')))+
  '</div>'
 }
+function weatherHeader(s,current){
+ const name=weather()?.name||'날씨',fallback=V(weather()?.rows[28],'P').split('/')
+ const desc=s.row?s.description:(fallback[1]||'').trim().replace(/-?\d+(\.\d+)?°$/,'').trim()
+ const label=s.row?s.time+' · 현지 예보':'저장 예보 · '+V(current,'O').slice(5)
+ return '<div class="wxtop"><b>'+esc(name)+'</b><small>'+esc(label)+'</small></div><div class="now">'+wxSymbol(current?.P?.num,current?.V?.num===0)+'<strong>'+esc(V(current,'Q')||'–')+'°</strong><div><b>'+esc(desc)+'</b><small>체감 '+esc(V(current,'R'))+'°</small></div></div><div class="wxfooter"><span>강수 <b>'+esc(V(current,'S'))+'%</b></span><span>강설 <b>'+esc(V(current,'T'))+' cm</b></span><span>바람 <b>'+esc(V(current,'U'))+' m/s</b></span></div>'
+}
 function sky(){
  const t=weather()
  if(!t)return allTabs()
  const r=t.rows,w=forecast(),hours=t.nums.filter(n=>n>=57&&r[n].O?.num).slice(0,24).map(n=>r[n])
- const current=hours[0],info=V(r[28],'P').split('/'),desc=(info[1]||'').trim().replace(/-?\d+(\.\d+)?°$/,'').trim()
  const live=[45,51].map(n=>['A','L'].map(k=>field(r[n]?.[k])).join('')).join('')
- const hero='<section class="wxhero"><div class="wxtop"><b>'+esc(t.name)+'</b><small>'+esc(info[0])+' · 일본 현지</small></div><div class="now">'+wxSymbol(current?.P?.num,current?.V?.num===0)+'<strong>'+esc(V(current,'Q')||'–')+'°</strong><div><b>'+esc(desc)+'</b><small>체감 '+esc(V(current,'R'))+'°</small></div></div><div class="wxfooter"><span>강수 <b>'+esc(V(current,'S'))+'%</b></span><span>강설 <b>'+esc(V(current,'T'))+' cm</b></span><span>바람 <b>'+esc(V(current,'U'))+' m/s</b></span></div></section>'
+ const hero='<section class="wxhero"></section>'
  const shortcuts='<div class="wxnav">'+btn('jump:daily','14일 예보')+btn('jump:hourly','시간별 그래프')+btn('jump:live','<i></i> 라이브')+'</div>'
  return hero+shortcuts+'<section id="daily"><div class="title"><h2>14일 예보</h2>'+btn('overview','한눈에 보기 '+icon('grid'),'text')+'</div><div class="wxgrid">'+w.map(dayWeather).join('')+'</div><div class="wxhint">'+btn('wxscroll:0','‹ 첫 주')+'<small>날짜를 누르면 상세 예보가 열려요</small>'+btn('wxscroll:1','둘째 주 ›')+'</div></section>'+
  '<section id="hourly"><div class="title"><h2>시간별 예보</h2><small>좌우로 넘겨 보세요 →</small></div><div class="chart"><div class="charttop">'+esc(V(r[28],'G'))+'</div>'+spark(hours)+hourChart(hours)+'</div><div class="snowplan"><b>❄ 강설 예상 시각</b>'+['D','J','P'].map(k=>'<div>'+esc(V(r[37],k))+'</div>').join('')+'</div></section>'+
@@ -344,9 +355,10 @@ function install(){
  return '<details class="card"><summary>홈 화면에 설치하기</summary>'+(id?btn('copy:'+orig(),'시트 연결 주소 복사','wide'):'')+'<p>HTTPS 주소를 휴대폰 기본 브라우저에서 여세요.</p><p>iPhone · Safari → 공유 → 홈 화면에 추가 → 웹 앱으로 열기 → 추가</p><p>Android · Chrome → ⋮ → 홈 화면에 추가 → 설치</p><p>설치한 앱이 처음에 비어 있으면 원본 시트 링크를 다시 붙여넣으세요. 연결 후 오프라인 저장 상태를 확인하세요.</p></details>'
 }
 function bar(){
- head.innerHTML='<div class="top"><div class="brand"><img src="icon192.png" alt="">우리 여행</div>'+(tabs.length?btn('sync',icon('sync')+(busy?'확인 중':failed?'저장본':new Date(stamp).toTimeString().slice(0,5)),busy?'sync spin':'sync','새로고침')+btn('search',icon('search'),'circle','전체 검색')+btn('menu',icon('menu'),'circle','전체 메뉴'):'')+'</div>'
+ head.innerHTML='<div class="top"><div class="brand"><img src="icon192.png" alt=""><div>우리 여행'+(tabs.length?'<small class="local-status"></small>':'')+'</div></div>'+(tabs.length?btn('sync',icon('sync')+(busy?'확인 중':failed?'저장본':''),busy?'sync spin':'sync','새로고침 · 최근 동기화 '+dateString(stamp))+btn('search',icon('search'),'circle','전체 검색')+btn('menu',icon('menu'),'circle','전체 메뉴'):'')+'</div>'
  nav.innerHTML=tabs.length?pages.map(([k,i,l])=>btn('page:'+k,icon(i)+l,k===page?'active':'')).join(''):''
  nav.hidden=!tabs.length
+ atmosphere.refresh()
 }
 function render(reset=false){
  bar()
@@ -356,10 +368,11 @@ function render(reset=false){
  (!tabs.length?connect():({plan,book:bookings,car,find:explore,sky,all:allTabs,raw:()=>title(tabs[selected]?.name||'전체')+btn('page:all','모든 탭','text')+(tabs[selected]?full(tabs[selected]):allTabs())})[page]())
  if(!reset)for(const [sel,x] of pos)if(main.querySelector(sel))main.querySelector(sel).scrollLeft=x
  if(mini&&$('.wxgrid')){$('.wxgrid').classList.add('mini');$('[data-a="overview"]').textContent='크게 보기'}
+ atmosphere.refresh()
  if(reset)window.scrollTo(0,0)
 }
 function settings(){
- popup('우리 여행','<article><b>최근 동기화 · '+esc(dateString(stamp))+'</b><p>'+(saved?'이 기기에 시트와 삽입 사진 저장됨':'기기 저장 실패')+'<br>'+(navigator.serviceWorker?.controller?'오프라인 실행 준비 완료':'오프라인 실행 미확인')+'<br>앱을 보는 동안 5분마다 확인합니다. 변경은 원본에서 해주세요. 웹 사진, 지도, YouTube 영상은 인터넷이 필요합니다.</p>'+btn('sync','지금 동기화','primary')+anchor(orig(),'원본 시트에서 수정 ↗','wide')+'</article>'+install()+allTabs()+'<p>연결을 해제하면 이 앱에 저장한 여행 정보가 삭제됩니다. 원본 시트는 유지됩니다.</p>'+btn('forget','이 기기에서 연결 해제','wide'))
+ popup('우리 여행','<article><b>최근 동기화 · '+esc(dateString(stamp))+'</b><p>'+(saved?'이 기기에 시트와 삽입 사진 저장됨':'기기 저장 실패')+'<br>'+(navigator.serviceWorker?.controller?'오프라인 실행 준비 완료':'오프라인 실행 미확인')+'<br>앱을 보는 동안 5분마다 확인합니다. 변경은 원본에서 해주세요. 웹 사진, 지도, YouTube 영상은 인터넷이 필요합니다.</p>'+btn('sync','지금 동기화','primary')+anchor(orig(),'원본 시트에서 수정 ↗','wide')+'</article>'+btn('motion',get('still')==='1'?'배경 움직임 켜기':'배경 움직임 끄기','wide')+install()+allTabs()+'<p>연결을 해제하면 이 앱에 저장한 여행 정보가 삭제됩니다. 원본 시트는 유지됩니다.</p>'+btn('forget','이 기기에서 연결 해제','wide'))
 }
 function search(q){
  const out=$('#results'),key=q.trim().toLowerCase()
@@ -445,6 +458,13 @@ document.addEventListener('click',async e=>{
  if(a==='close')return modal.close()
  if(a==='copy'){try{await navigator.clipboard.writeText(v);if(modal.open)b.textContent='복사 완료';else toast('복사했어요')}catch{popup('길게 눌러 복사','<p>'+esc(v)+'</p>')}return}
  if(a==='menu')return settings()
+ if(a==='motion'){
+  const still=get('still')!=='1'
+  set('still',still?'1':'0')
+  b.textContent=still?'배경 움직임 켜기':'배경 움직임 끄기'
+  atmosphere.refresh()
+  return
+ }
  if(a==='search'){popup('전체 검색','<input id="query" type="search" placeholder="장소, 항공편, 예약 정보" aria-label="검색어"><div id="results"></div>');$('#query').oninput=e=>search(e.target.value);$('#query').focus();return search('')}
  if(a==='image')return popup(v===tourPoster?'공식 투어 포스터':'안내 사진','<img class="zoom" src="'+esc(v)+'" alt="확대 사진">')
  if(a==='forget')return popup('연결을 해제할까요?',btn('clear','저장 정보 삭제','primary')+btn('close','취소','wide'))
