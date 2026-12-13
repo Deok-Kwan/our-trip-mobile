@@ -266,7 +266,11 @@ function bookings(){
  if(['구분','순번','완료'].includes(V(r,'A'))){labels=r;continue}
  if(s===1&&r.E&&r.G){html+=boarding(r);continue}
  if(s===3){html+=lodging(r);continue}
- if(s===4&&r.A?.checked!==undefined){html+='<article class="todo"><span>'+(r.A.checked?'✓':'')+'</span><div><small>'+field(r.B)+'</small><b>'+field(r.D)+'</b><p>'+field(r.I)+'</p></div></article>';continue}
+ if(s===4&&r.A?.checked!==undefined){
+  const mark='<span class="todo-check" role="img" aria-label="'+(r.A.checked?'확인 완료':'미확인')+'">'+(r.A.checked?'✓':'')+'</span>'
+  html+='<article class="todo">'+mark+'<div><small>'+field(r.B)+'</small><b>'+field(r.D)+'</b>'+(r.I?'<p>'+field(r.I)+'</p>':'')+'</div></article>'
+  continue
+ }
  html+='<article>'+Object.values(r).map(c=>'<div class="pair"><small>'+esc(V(labels,c.col))+'</small><div>'+field(c)+'</div></div>').join('')+'</article>'
  }
  return html+rawButton(t)

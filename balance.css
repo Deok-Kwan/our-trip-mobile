@@ -71,8 +71,8 @@ input::placeholder{color:var(--muted)}
 .passhead svg,.airpath,.pnr small,.pnr .number-copy{color:var(--blue)}
 .pnr .number-copy{background:var(--tint);border:0}
 .passhead span,.airports b{color:var(--muted)}
-.airpath i,.todo span{border-color:var(--track)}
-.todo span{color:var(--blue)}
+.airpath i,.todo-check{border-color:var(--track)}
+.todo-check{color:var(--blue)}
 /* Weather keeps the original pictograms, temperature scale and precipitation bars. */
 [data-phase] .weather{color:var(--ink);background:var(--paper);border-color:var(--line)}
 .weather strong,.degrees b:last-child,.degrees b:last-child small{color:var(--low)}

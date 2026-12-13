@@ -250,7 +250,8 @@ figcaption{font-weight:650;font-size:14px;margin:0 0 8px}
 .idline{background:#f0f5fa;border-radius:10px;padding:6px 10px;margin:10px 0;gap:10px;flex-wrap:wrap}
 .idline .copy{margin-left:auto}
 .todo{gap:12px}
-.todo span{border:2px solid #a9becd;border-radius:6px;min-width:22px;height:22px;text-align:center;color:#087771}
+.todo>div{min-width:0}
+.todo-check{flex:none;display:grid;place-items:center;border:2px solid #a9becd;border-radius:6px;width:22px;height:22px;line-height:1;color:#087771}
 .drivehead{background:linear-gradient(115deg,#123856,#087a78);border-radius:17px;padding:18px;margin:6px 0 10px}
 .drivehead svg{width:30px;height:30px}
 .rental .lead{color:#103859}
