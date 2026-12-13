@@ -211,3 +211,9 @@ body:has(dialog[open]) button.place-float{visibility:hidden}
  border-radius:50%;background:#b64924;box-shadow:0 0 0 2px var(--paper);pointer-events:none
 }
 nav .save-alert::after{right:calc(50% - 16px)}
+
+/* Local save feedback, separate from the confirmed timeline. */
+.timeline .plan-save{margin:10px 0 12px;padding:12px;border:1px dashed var(--line);overflow-wrap:anywhere}
+.timeline .plan-save .save-title{min-width:0}
+.timeline .plan-save .save-title small{display:block;color:var(--muted)}
+.timeline .plan-save .place-top{flex-wrap:wrap}
