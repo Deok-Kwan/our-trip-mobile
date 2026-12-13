@@ -6,5 +6,13 @@
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="삿포로 여행">
 <meta name="application-name" content="삿포로 여행">
 <title>삿포로 여행</title><link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="apple.png"><link rel="icon" href="icon192.png"><script src="launch.js"></script><script src="reading.js"></script><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="atmosphere.css"><link rel="stylesheet" href="balance.css"><link rel="stylesheet" href="favorites.css"><link rel="stylesheet" href="reading.css"><link rel="stylesheet" href="editor.css">
+<link rel="stylesheet" href="arrival.css"><script defer src="arrival.js"></script>
 <script defer src="fflate.js"></script><script defer src="workbook.js"></script><script defer src="atmosphere.js"></script><script defer src="rental.js"></script><script defer src="favorites.js"></script><script defer src="editor.js"></script><script defer src="forecast.js"></script><script defer src="app.js"></script></head>
-<body><header></header><main><p>여행 정보를 준비하고 있어요…</p></main><nav aria-label="주 메뉴"></nav><dialog></dialog><div role="status" id="toast"></div></body></html>
+<body>
+<div id="arrival" hidden>
+ <div class="arrival-art" aria-hidden="true"></div>
+ <div class="arrival-word"><img src="icon192.png" width="64" height="64" alt=""><div>삿포로 여행</div></div>
+ <div class="arrival-bottom"><div class="arrival-track" aria-hidden="true"></div><div class="arrival-status" role="status">여행을 준비하고 있어요</div></div>
+ <button class="arrival-go" type="button" disabled aria-label="시작 화면 건너뛰기"></button>
+</div>
+<header></header><main><p>여행 정보를 준비하고 있어요…</p></main><nav aria-label="주 메뉴"></nav><dialog></dialog><div role="status" id="toast"></div></body></html>

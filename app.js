@@ -553,6 +553,7 @@ function render(reset=false){
  atmosphere.refresh()
  if(page==='find')favorites.status()
  if(reset)window.scrollTo(0,0)
+ if(tabs.length||!id||failed)document.getElementById('arrival')?.dispatchEvent(new CustomEvent('trip-ready',{detail:{failed}}))
 }
 function settings(){
  popup('삿포로 여행',btn('reading','글자 크기와 굵기 <strong class="size-value">'+reading.size+'%</strong>'+icon('arrow'),'wide read-option')+'<article><b>최근 동기화 · '+esc(dateString(stamp))+'</b><p>'+(saved?'이 기기에 시트와 삽입 사진 저장됨':'기기 저장 실패')+'<br>'+(navigator.serviceWorker?.controller?'오프라인 실행 준비 완료':'오프라인 실행 미확인')+'<br>웹 사진, 지도, YouTube 영상은 인터넷이 필요합니다.</p>'+familyEditor.settings()+btn('sync','지금 동기화','primary')+anchor(orig(),'원본 시트에서 수정 ↗','wide')+'</article>'+btn('motion',get('still')==='1'?'배경 움직임 켜기':'배경 움직임 끄기','wide')+install()+allTabs()+'<p>연결을 해제하면 이 기기의 여행 정보와 편집 연결, 찜 정보가 삭제됩니다. 원본 시트와 가족에게 공유한 찜은 유지돼요. 지울 찜은 먼저 해제하세요.</p>'+btn('forget','이 기기에서 연결 해제','wide'))

@@ -1,0 +1,100 @@
+/* Launch art is self-contained and cached with the rest of the application. */
+html.arriving{overflow:hidden;overscroll-behavior:none}
+#arrival{
+ position:fixed;inset:0;z-index:10000;isolation:isolate;overflow:hidden;
+ background:#091e3f;color:white;text-align:center;
+ -webkit-user-select:none;user-select:none;contain:strict;
+ --aw-height:1vh;
+}
+@supports(height:100dvh){#arrival{--aw-height:1dvh}}
+#arrival[hidden]{display:none}
+#arrival .arrival-art,#arrival .arrival-art svg{
+ display:block;position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;
+ border-radius:0;object-fit:fill;stroke:none;fill:none;stroke-width:1;overflow:hidden;
+}
+#arrival .arrival-word,#arrival .arrival-bottom{
+ position:absolute;left:0;padding-inline:max(9px,env(safe-area-inset-left)) max(9px,env(safe-area-inset-right));
+ width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+}
+#arrival .arrival-word{
+ top:22.6%;transform:translateY(-50%);gap:calc(1.9 * var(--aw-height));
+ font-size:min(12.5vw,calc(5.5 * var(--aw-height) * var(--reader)),72px);font-weight:850;
+ letter-spacing:-.055em;line-height:1.18;text-shadow:0 3px 16px #0915295c;
+}
+#arrival .arrival-word img{
+ width:min(20vw,calc(8.4 * var(--aw-height)),110px);height:auto;display:block;aspect-ratio:1;
+ border-radius:26%;box-shadow:0 6px 26px #06162d42,0 0 0 1px #c6eaff70;
+}
+#arrival .arrival-bottom{
+ bottom:max(calc(5.4 * var(--aw-height)),calc(10px + env(safe-area-inset-bottom)));
+ gap:min(12px,calc(1.45 * var(--aw-height)));
+}
+#arrival .arrival-status{
+ font-weight:650;letter-spacing:-.02em;text-wrap:balance;
+ font-size:min(var(--f15),6.2vw,calc(3.1 * var(--aw-height)));color:#eff8ff;line-height:1.35;
+ text-shadow:0 1px 2px #041634;
+}
+#arrival .arrival-track{height:3px;width:min(27vw,123px);border-radius:8px;background:#cbecff4d;overflow:hidden}
+#arrival .arrival-track::before{
+ content:'';display:block;width:100%;height:100%;border-radius:inherit;
+ background:linear-gradient(90deg,#f9ce85,#fff6ce,#fff);transform-origin:left;
+}
+#arrival .arrival-go{
+ position:absolute;inset:0;width:100%;height:100%;margin:0;border:0;
+ color:transparent;background:none;border-radius:0;box-shadow:none;
+ transform:none;transition:none;outline-offset:-5px;touch-action:manipulation;
+}
+#arrival .arrival-go:disabled{cursor:default}
+#arrival.leaving{pointer-events:none;animation:aw-out .3s ease forwards}
+#arrival .aw-plane{transform:translate(362px,332px) rotate(-18deg) scale(.82)}
+#arrival:not(.calm) .aw-gleams{animation:aw-shine 2.8s ease-in-out infinite alternate}
+#arrival:not(.calm) .aw-sun{animation:aw-rise 1.26s cubic-bezier(.21,.68,.32,1) both}
+#arrival:not(.calm) .aw-clouds{animation:aw-drift 14s ease-in-out infinite alternate}
+#arrival:not(.calm) .aw-skyline,#arrival:not(.calm) .aw-tower,
+#arrival:not(.calm) .aw-roofs{animation:aw-city .93s cubic-bezier(.17,.73,.32,1) both}
+#arrival:not(.calm) .aw-trees,#arrival:not(.calm) .aw-people{animation:aw-front .98s cubic-bezier(.17,.73,.32,1) both}
+#arrival:not(.calm) .aw-people{animation-duration:1.15s}
+#arrival:not(.calm) .aw-plane{animation:aw-flight 1.2s cubic-bezier(.22,.5,.32,1) both}
+#arrival:not(.calm) .aw-reveal{animation:aw-draw 1.2s cubic-bezier(.22,.5,.32,1) both}
+#arrival:not(.calm) .aw-far{animation:aw-fall 6.2s linear infinite}
+#arrival:not(.calm) .aw-near{animation:aw-fall 3.8s -1.6s linear infinite}
+#arrival:not(.calm) .arrival-word img{animation:aw-mark .78s cubic-bezier(.2,.78,.3,1) both}
+#arrival:not(.calm) .arrival-word>div{animation:aw-title .72s .1s cubic-bezier(.2,.78,.3,1) both}
+#arrival:not(.calm):not(.ready) .arrival-track::before{animation:aw-wait 1.4s ease-in-out infinite}
+#arrival:not(.calm).ready .arrival-track::before{animation:aw-done .75s cubic-bezier(.16,.73,.5,1) both}
+@keyframes aw-out{to{opacity:0;transform:scale(1.024)}}
+@keyframes aw-shine{0%{opacity:.28}45%{opacity:1}100%{opacity:.45}}
+@keyframes aw-rise{from{transform:translateY(87px)}to{transform:translateY(0)}}
+@keyframes aw-drift{from{transform:translateX(-15px)}to{transform:translateX(19px)}}
+@keyframes aw-city{from{transform:translateY(31px)}to{transform:translateY(0)}}
+@keyframes aw-front{from{transform:translateY(51px)}to{transform:translateY(0)}}
+@keyframes aw-flight{
+ 0%{transform:translate(42px,412px) rotate(-26deg) scale(.55);opacity:.22}
+ 43%{transform:translate(175px,360px) rotate(-14deg) scale(.7);opacity:1}
+ 72%{transform:translate(273px,345px) rotate(1deg) scale(.77)}
+ 100%{transform:translate(362px,332px) rotate(-18deg) scale(.82)}
+}
+@keyframes aw-draw{from{transform:translateX(-320px)}to{transform:translateX(0)}}
+@keyframes aw-fall{
+ 0%{transform:translate(-4px,0);opacity:0}14%{opacity:1}
+ 49%{transform:translate(7px,64px)}86%{opacity:1}
+ 100%{transform:translate(-10px,140px);opacity:0}
+}
+@keyframes aw-mark{from{opacity:0;transform:translateY(12px) scale(.72)}to{opacity:1;transform:none}}
+@keyframes aw-title{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:none}}
+@keyframes aw-wait{0%{transform:translateX(-90%) scaleX(.4)}100%{transform:translateX(114%) scaleX(.4)}}
+@keyframes aw-done{from{transform:scaleX(.1)}to{transform:scaleX(1)}}
+@media(min-aspect-ratio:1/1){
+ #arrival .arrival-art{left:18%;width:100%}
+ #arrival::after{content:'';position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(90deg,#091e3f 19%,#0a2448e8 31%,transparent 54%)}
+ #arrival .arrival-word,#arrival .arrival-bottom{z-index:1;width:42%;left:3%}
+ #arrival .arrival-word{top:40%;font-size:min(5.9vw,calc(8.6 * var(--aw-height)),74px);gap:calc(3 * var(--aw-height))}
+ #arrival .arrival-word img{width:min(15vw,calc(15 * var(--aw-height)),115px)}
+ #arrival .arrival-bottom{top:67%;bottom:auto;gap:calc(2.6 * var(--aw-height))}
+ #arrival .arrival-status{font-size:min(var(--f16),calc(4.1 * var(--aw-height)))}
+ #arrival .arrival-go{z-index:2}
+}
+@media(prefers-reduced-motion:reduce){
+ #arrival,#arrival *,#arrival *::before{animation:none!important;transition:none!important}
+}
