@@ -28,7 +28,7 @@ const V=(r,k)=>r?.[k]?.v||''
 const tab=name=>tabs.find(t=>t.name===name)
 const trip=()=>tab('여행 일정'),weather=()=>tabs.find(t=>t.name.includes('날씨'))
 const pages=[['plan','calendar','일정'],['book','ticket','예약'],['car','car','렌터카'],['find','pin','둘러보기'],['sky','cloud','날씨']]
-const menu=(labels,i,action)=>'<div class="segments">'+labels.map((l,j)=>btn(action+':'+j,esc(l),i===j?'chosen':'')).join('')+'</div>'
+const menu=(labels,i,action)=>'<div class="segments">'+labels.map((l,j)=>'<button type="button" aria-pressed="'+(i===j)+'" data-a="'+action+':'+j+'" class="'+(i===j?'chosen':'')+'">'+esc(l)+'</button>').join('')+'</div>'
 const title=(s,n='')=>'<div class="title"><h2>'+esc(s)+'</h2><small>'+esc(n)+'</small></div>'
 const dateString=t=>new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})
 function toast(s){clearTimeout(toastTimer);$('#toast').textContent=s;toastTimer=setTimeout(()=>$('#toast').textContent='',3200)}
@@ -157,7 +157,7 @@ function lodging(r){
 function gallery(rows){
  const photos=rows.filter(r=>r.H?.photo||r.H?.img)
  if(!photos.length)return ''
- return '<div class="gallery">'+photos.map(r=>'<button type="button" data-a="jump:spot'+r.H.n+'" class="inline-photo" data-tab="'+esc(tab('행사·가볼 곳')?.name)+'" data-ref="'+r.H.ref+'"><img loading="lazy" referrerpolicy="no-referrer" alt="" src="'+esc(photoSource(r.H)||r.H.img)+'"><span>'+esc(V(r,'G'))+'</span></button>').join('')+'</div>'
+ return '<div class="gallery">'+photos.map(r=>'<button type="button" data-a="jump:spot'+r.H.n+'" class="inline-photo" data-tab="'+esc(tab('행사·가볼 곳')?.name)+'" data-ref="'+r.H.ref+'"><img loading="lazy" referrerpolicy="no-referrer" alt="" src="'+esc(photoSource(r.H)||r.H.img)+'"><span><b>'+esc(V(r,'G'))+'</b></span></button>').join('')+'</div>'
 }
 function spark(hours){
  if(!hours.length)return ''
@@ -176,10 +176,10 @@ function plan(){
  const {r,events}=days[day],date=md(V(r,'B')),w=forecast().find(x=>md(x.date)===date)
  const nearby=[...places(0),...places(1)].filter(p=>date&&md(V(p,'A'))===date)
  return '<section class="hero"><div><b>'+esc(daysLeft())+'</b> '+esc(V(t.rows[1],'I'))+'</div><h1>'+esc(V(t.rows[1],'A'))+'</h1><p>'+esc(V(t.rows[1],'E'))+'</p></section>'+
- '<div class="days">'+days.map(({r},i)=>btn('day:'+i,esc(V(r,'A'))+'<strong>'+esc((md(V(r,'B'))||V(r,'B')).split('/').at(-1))+'</strong>'+esc(V(r,'B').match(/[월화수목금토일]/)?.[0]||''),i===day?'chosen':'')).join('')+'</div>'+
+ '<section class="day-overview surface"><div class="days">'+days.map(({r},i)=>btn('day:'+i,esc(V(r,'A'))+'<strong>'+esc((md(V(r,'B'))||V(r,'B')).split('/').at(-1))+'</strong>'+esc(V(r,'B').match(/[월화수목금토일]/)?.[0]||''),i===day?'chosen':'')).join('')+'</div>'+
  '<div class="route"><h2>'+V(r,'D').split('→').map(esc).join('<i>→</i>')+'</h2><div>'+icon('bed')+esc(V(r,'G'))+'</div></div>'+
  (w?btn('page:sky',wxSymbol(w.code)+'<span>'+esc(w.label+' · '+w.desc)+'<small>'+esc(w.rain+'   '+w.snow)+'</small></span><strong><i>'+esc(w.hi)+'</i> '+esc(w.lo)+'</strong>'+icon('arrow'),'weather'):'')+
- gallery(nearby)+'<div class="timeline">'+events.map(row=>{
+ '</section>'+gallery(nearby)+'<div class="timeline">'+events.map(row=>{
  const kind=V(row,'A'),ico=({항공:'plane',이동:'car',렌터카:'car',숙소:'bed',공항:'ticket'})[kind]||'pin'
  return '<div class="event ev-'+ico+'"><div class="time">'+esc(V(row,'B'))+'<small>'+esc(V(row,'C'))+'</small></div><span class="dot '+ico+'">'+icon(ico)+'</span><article><small>'+esc(kind)+'</small><h3>'+esc(V(row,'D'))+'</h3><p>'+esc(V(row,'G'))+'</p>'+(V(row,'I')?'<aside>'+esc(V(row,'I'))+'</aside>':'')+(kind==='렌터카'?btn('page:car','수령 안내 보기 '+icon('arrow'),'text'):['항공','숙소'].includes(kind)?btn('page:book','예약 정보 '+icon('arrow'),'text'):'')+'</article></div>'
  }).join('')+'</div>'+(nearby.length?title('이날 가볼 곳',nearby.length+'곳')+nearby.map(placeCard).join(''):'')+
@@ -209,11 +209,16 @@ function passengerCard(t,start){
 function bookings(){
  const t=tab('예약 정보')
  if(!t)return allTabs()
- let labels={},s=0,html=title(t.name)+'<div class="booknav">'+['항공','탑승자','숙박 · 차','체크리스트'].map((l,i)=>btn('jump:bk'+(i+1),icon(['plane','ticket','bed','calendar'][i])+l)).join('')+'</div>'
+ let labels={},s=0,html='<section class="book-controls surface">'+title(t.name)+'<div class="booknav">'+['항공','탑승자','숙박 · 차','체크리스트'].map((l,i)=>btn('jump:bk'+(i+1),icon(['plane','ticket','bed','calendar'][i])+l)).join('')+'</div></section>'
  for(const n of t.nums){
  const r=t.rows[n]
  if(n===1)continue
- if(bookingSection(r)){s++;html+='<div id="bk'+s+'" class="bkheader"><em>'+s+'</em><h2>'+esc(V(r,'B'))+'</h2></div>';html+=s===2?passengerCard(t,n):'<p>'+field(r.E)+'</p>';labels={};continue}
+ if(bookingSection(r)){
+  s++
+  html+='<section id="bk'+s+'" class="booking-group surface"><div class="bkheader"><em>'+s+'</em><h2>'+esc(V(r,'B'))+'</h2></div>'+(s===2?'':'<p>'+field(r.E)+'</p>')+'</section>'
+  if(s===2)html+=passengerCard(t,n)
+  labels={};continue
+ }
  if(s===2)continue
  if(['구분','순번','완료'].includes(V(r,'A'))){labels=r;continue}
  if(s===1&&r.E&&r.G){html+=boarding(r);continue}
@@ -223,12 +228,16 @@ function bookings(){
  }
  return html+rawButton(t)
 }
-function rentalHelp(t){
+function contactInfo(t){
  const r=t.rows
  const support='https://kr.trip.com/pages/support'
  const korean=V(r[90],'C').match(/\+82-2-6917-8777/)?.[0]||'+82-2-6917-8777'
  const branch=V(r[3],'A').match(/\+81(?:-\d+){2,4}/)?.[0]
  const hours=V(r[90],'A').match(/\d{2}:\d{2}\s*[~–-]\s*\d{2}:\d{2}/)?.[0]||'08:00~24:00'
+ return {hours,korean,support,branch}
+}
+function rentalHelp(t){
+ const {hours,korean,support,branch}=contactInfo(t)
  const call=(number,label)=>'<a class="hotline" href="tel:'+number.replace(/-/g,'')+'">'+icon('phone')+'<b>'+label+'</b><span>'+number+'</span></a>'
  return '<article class="assist"><div class="assist-head">'+icon('headset')+'<h3>트립닷컴 한국어 상담</h3><small>한국·일본 '+esc(hours)+'</small></div>'+
  '<div class="assist-actions">'+anchor(support,icon('chat')+'고객센터 · 채팅 ↗','chatgo')+btn('helptext',icon('copy')+'지연 시 도움','saygo')+'</div>'+
@@ -251,18 +260,19 @@ function car(){
  const t=tab('렌터카 수령')
  if(!t)return allTabs()
  const labels=['수령','반납','준비물','지연 대응']
- const html='<div class="drivehead">'+icon('car')+'<h2>렌터카 안내</h2><span>'+esc(V(t.rows[1],section===1?'G':'A').split('|')[0])+'</span></div>'+menu(labels,section,'section')+rentalHelp(t)
- const range=[[1,53],[1,23],[54,71],[72,100]][section]
+ const date=V(t.rows[1],section===1?'G':'A').split('|')[0].trim()
+ const html='<section class="ride-tools surface"><div class="drivehead">'+icon('car')+'<h2>렌터카 안내</h2><span>'+esc(date)+'</span></div>'+menu(labels,section,'section')+(section?compactContact(t):'')+'</section>'
+ if(section)return html+'<div class="ride-panel">'+[null,rideReturn,ridePacking,rideDelay][section](t)+'</div>'+rawButton(t)
  let out=''
- for(const n of t.nums.filter(n=>n>=range[0]&&n<=range[1])){
- const r=t.rows[n],items=Object.values(r).filter(c=>section===1?c.col>='G':section!==0||c.col<'G'&&(c.col!=='E'||n!==1))
- if(!items.length)continue
- if(section===0&&n>4&&items.length===1&&items[0].link&&/\.(jpg|jpeg|png)$/i.test(items[0].link))continue
- const start=section===0?n===1||r.A?.img||r.C?.num:section===1?[1,4,8,12,18].includes(n):[54,60,67,72,75,80,88,93].includes(n)
- if(start||!out)out+=(out?'</article>':'')+'<article>'
- out+='<div class="'+(start?'lead':'line')+'">'+items.map(c=>c.col==='C'&&c.num&&section===0?'<em class="step">'+esc(c.v)+'</em>':field(c,!!(c.v&&(/[ぁ-んァ-ン]/.test(c.v)||n===81)))).join(' ')+'</div>'
+ for(const n of t.nums.filter(n=>n>=1&&n<=53)){
+  const r=t.rows[n],items=Object.values(r).filter(c=>c.col<'G'&&(c.col!=='E'||n!==1))
+  if(!items.length)continue
+  if(n>4&&items.length===1&&/\.(jpg|jpeg|png)$/i.test(items[0].link||''))continue
+  const start=n===1||r.A?.img||r.C?.num
+  if(start||!out)out+=(out?'</article>':'')+'<article>'
+  out+='<div class="'+(start?'lead':'line')+'">'+items.map(c=>c.col==='C'&&c.num?'<em class="step">'+esc(c.v)+'</em>':field(c,!!(c.v&&/[ぁ-んァ-ン]/.test(c.v)))).join(' ')+'</div>'
  }
- return html+'<div class="rental">'+out+'</article></div>'+rawButton(t)
+ return html+rentalHelp(t)+'<div class="rental">'+out+'</article></div>'+rawButton(t)
 }
 function places(i){
  const t=tab(i?'식당':'행사·가볼 곳')
@@ -303,7 +313,7 @@ function explore(){
  const t=tab(sub?'식당':'행사·가볼 곳'),a=places(sub),areas=[...new Set(a.map(r=>V(r,'E')).filter(Boolean))]
  if(!t)return allTabs()
  const list=a.filter(r=>(!filter||V(r,'E')===filter)&&(!star||r.C?.checked))
- return exploreHeading(list.length)+menu(['행사 · 가볼 곳','식당'],sub,'sub')+'<div class="chips">'+btn('star','♥ 찜',star?'chosen':'')+['',...areas].map(v=>btn('area:'+v,esc(v||'전체'),filter===v?'chosen':'')).join('')+'</div>'+
+ return '<section class="explore-controls surface">'+exploreHeading(list.length)+menu(['행사 · 가볼 곳','식당'],sub,'sub')+'<div class="chips">'+btn('star','♥ 찜',star?'chosen':'')+['',...areas].map(v=>btn('area:'+v,esc(v||'전체'),filter===v?'chosen':'')).join('')+'</div></section>'+
  (placeList(t,list)||'<article><h3>'+(a.length?'조건에 맞는 장소가 없어요':'아직 등록한 곳이 없어요')+'</h3><p>공유 시트의 '+esc(t.name)+' 탭에 추가하면 다음 동기화 때 표시됩니다.</p>'+anchor(orig(),'공유 시트 열기 ↗')+'</article>')+rawButton(t)
 }
 function wxSymbol(code,night=false){
@@ -369,9 +379,9 @@ function sky(){
  const live=[45,51].map(n=>['A','L'].map(k=>field(r[n]?.[k])).join('')).join('')
  const hero='<section class="wxhero"></section>'
  const shortcuts='<div class="wxnav">'+btn('jump:daily','14일 예보')+btn('jump:hourly','시간별 그래프')+btn('jump:live','<i></i> 라이브')+'</div>'
- return hero+shortcuts+'<section id="daily"><div class="title"><h2>14일 예보</h2>'+btn('overview','한눈에 보기 '+icon('grid'),'text')+'</div><div class="wxgrid">'+w.map(dayWeather).join('')+'</div><div class="wxhint">'+btn('wxscroll:0','‹ 첫 주')+'<small>날짜를 누르면 상세 예보가 열려요</small>'+btn('wxscroll:1','둘째 주 ›')+'</div></section>'+
- '<section id="hourly"><div class="title"><h2>시간별 예보</h2><small>좌우로 넘겨 보세요 →</small></div><div class="chart"><div class="charttop">'+esc(V(r[28],'G'))+'</div>'+spark(hours)+hourChart(hours)+'</div><div class="snowplan"><b>❄ 강설 예상 시각</b>'+['D','J','P'].map(k=>'<div>'+esc(V(r[37],k))+'</div>').join('')+'</div></section>'+
- '<section id="live"><div class="title"><h2>라이브 카메라</h2>'+btn('livegrid','모아 보기 '+icon('grid'),'text')+'</div><div class="live">'+live+'</div></section><p class="source">'+values(r[26],'AE')+'<br>'+values(r[27],'A')+'</p>'+rawButton(t)
+ return hero+shortcuts+'<section class="surface" id="daily"><div class="title"><h2>14일 예보</h2>'+btn('overview','한눈에 보기 '+icon('grid'),'text')+'</div><div class="wxgrid">'+w.map(dayWeather).join('')+'</div><div class="wxhint">'+btn('wxscroll:0','‹ 첫 주')+'<small>날짜를 누르면 상세 예보가 열려요</small>'+btn('wxscroll:1','둘째 주 ›')+'</div></section>'+
+ '<section class="surface" id="hourly"><div class="title"><h2>시간별 예보</h2><small>좌우로 넘겨 보세요 →</small></div><div class="chart"><div class="charttop">'+esc(V(r[28],'G'))+'</div>'+spark(hours)+hourChart(hours)+'</div><div class="snowplan"><b>❄ 강설 예상 시각</b>'+['D','J','P'].map(k=>'<div>'+esc(V(r[37],k))+'</div>').join('')+'</div></section>'+
+ '<section class="surface" id="live"><div class="title"><h2>라이브 카메라</h2>'+btn('livegrid','모아 보기 '+icon('grid'),'text')+'</div><div class="live">'+live+'</div></section><p class="source">'+values(r[26],'AE')+'<br>'+values(r[27],'A')+'</p>'+rawButton(t)
 }
 function allTabs(){return title('전체 시트')+tabs.map(t=>btn('raw:'+t.index,icon('grid')+esc(t.name)+' '+icon('arrow'),'wide')).join('')}
 function connect(){
@@ -476,6 +486,9 @@ document.addEventListener('click',async e=>{
   zoom.showModal()
   return
  }
+ if(a==='hotlines')return popup('연락처',rentalHelp(tab('렌터카 수령')))
+ if(a==='phrase')return staffPhrase(v)
+ if(a==='delay-guide')return delayGuide(+v)
  if(a==='helptext')return assistanceText()
  if(a==='forecast')return forecastDetail(forecast()[+v])
  if(a==='jump')return document.getElementById(v)?.scrollIntoView({behavior:'smooth',block:'start'})
@@ -499,7 +512,7 @@ document.addEventListener('click',async e=>{
  if(a==='clear'){
   epoch++;busy=false;set('id','')
   try{await storage('delete')}catch{if(saved)return popup('삭제 실패','브라우저 설정에서 사이트 데이터를 삭제하세요.')}
-  set('id','');id=null;sheetImages.clear();dispose(tabs);tabs=[];signature='';failed=saved=false;exploreColumns=1;page='plan';history.replaceState(null,'',location.href.split('#')[0])
+  set('id','');set('rental-marks','');id=null;sheetImages.clear();dispose(tabs);tabs=[];signature='';failed=saved=false;exploreColumns=1;page='plan';history.replaceState(null,'',location.href.split('#')[0])
  }
  if(a==='connect'){
  const next=idFrom($('#url').value)

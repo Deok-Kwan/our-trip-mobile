@@ -205,7 +205,7 @@ const atmosphere=(()=>{
    root.style.setProperty('--orb-y',(15+25*(1-Math.sin(s.travel*Math.PI)))+'%')
    root.style.setProperty('--orb-x',(58+31*s.travel)+'%')
    root.dataset.orb=s.moon?'moon':'sun'
-   document.querySelector('meta[name="theme-color"]').content=s.colors[3]
+   document.querySelector('meta[name="theme-color"]').content=getComputedStyle(root).getPropertyValue('--chrome').trim()||s.colors[3]
    particles()
   }
   const hero=main.querySelector('.hero')

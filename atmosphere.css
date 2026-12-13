@@ -1,6 +1,6 @@
 /* The sky occupies the whole viewport. All weather layers sit behind controls. */
-html[data-phase]{background:var(--air-bottom);--tower:#ff995e;--floating:#fff;--floating-soft:#d7e7ff;--headglass:#0d1c38c9}
-html[data-light=bright]{--tower:#dc5239;--floating:#112c48;--floating-soft:#345473;--headglass:#e4f2fbcf}
+html[data-phase]{background:var(--air-bottom);--tower:#ff995e}
+html[data-light=bright]{--tower:#dc5239}
 body{isolation:isolate;min-height:100vh}
 #atmosphere{position:fixed;inset:0;pointer-events:none;z-index:-1;overflow:hidden;background:radial-gradient(ellipse 95% 50% at 91% 21%,color-mix(in srgb,var(--sky-mid) 38%,transparent),transparent),linear-gradient(164deg,var(--air-top),var(--air-bottom) 72%,var(--city) 155%)}
 #atmosphere canvas,#atmosphere .glints{position:absolute;inset:0;width:100%;height:100%}
@@ -11,22 +11,13 @@ body{isolation:isolate;min-height:100vh}
 #atmosphere .ridge:after{content:"";position:absolute;inset:0;background:linear-gradient(var(--hills),var(--city));clip-path:polygon(0 43%,16% 60%,29% 58%,46% 80%,68% 62%,83% 46%,90% 49%,100% 35%,100% 100%,0 100%)}
 [data-weather=fog] #atmosphere .haze{opacity:.76;transform:scaleY(1.3);filter:blur(8px)}
 [data-light=bright] #atmosphere .ridge{opacity:.16}
-[data-phase] header{background:var(--headglass);color:var(--floating);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-bottom:1px solid #ffffff1f}
-[data-phase] header .sync{color:var(--floating-soft)}
+[data-phase] header{background:var(--chrome);color:var(--ink);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-bottom:1px solid #ffffff1f}
+[data-phase] header .sync{color:var(--muted)}
 [data-phase] header .brand{font-size:17px;letter-spacing:-.7px;line-height:1.3}
 [data-phase] header .brand img{box-shadow:0 0 0 1px #ffffff40}
-.local-status{font-size:11px;line-height:1.4;letter-spacing:-.2px;font-weight:550;color:var(--floating-soft);font-variant-numeric:tabular-nums}
+.local-status{font-size:11px;line-height:1.4;letter-spacing:-.2px;font-weight:550;color:var(--muted);font-variant-numeric:tabular-nums}
 [data-phase] main{padding-top:12px}
-[data-phase] main>.title,[data-phase] .route,[data-phase] .bkheader,[data-phase] .time,[data-phase] main>section>.title{color:var(--floating)}
-[data-phase] .route div,[data-phase] .route i,[data-phase] main>.title small,[data-phase] .time small,[data-phase] main>p,[data-phase] main>p a,[data-phase] main>section>.title small,[data-phase] main>section>.title .text,[data-phase] .wxhint>*,[data-phase] main>.text{color:var(--floating-soft)}
 [data-phase] .title:first-child{margin-top:0}
-[data-light=dark] .event:not(:last-child):before{background:#91b7e166}
-[data-light=dark] .days button:not(.chosen),[data-light=dark] .chips button:not(.chosen),[data-light=dark] .segments button:not(.chosen){background:#f2f7ffed;border-color:#ffffffa1;color:#354d69}
-[data-light=dark] button.chosen{background:#205dc4;border-color:#76bfff;box-shadow:0 3px 12px #00152f2e}
-[data-light=dark] .bkheader em{background:#0a797c;box-shadow:0 0 0 1px #91f4e36b}
-[data-light=dark] nav:not([hidden]){background:#0e203bf5;border-top-color:#8ab0ce4a;box-shadow:0 -4px 20px #0a173220}
-[data-light=dark] nav button{color:#c2d0e6}
-[data-light=dark] nav button.active{color:#8dd8ff}
 [data-phase] .hero{position:relative;background:linear-gradient(172deg,var(--sky-top),var(--sky-mid) 48%,var(--sky-edge) 76%);min-height:clamp(185px,50vw,254px);border:1px solid #ffffff36;box-shadow:0 10px 26px #07192d26;padding:18px 19px 24px;overflow:hidden}
 [data-phase] .hero:before{background:linear-gradient(90deg,#071e45d4 0%,#102b5680 41%,transparent 73%);z-index:-1}
 .hero .panorama,.hero .celestial,.hero .sky-cloud,.hero:after{position:absolute;pointer-events:none}
@@ -54,7 +45,7 @@ body{isolation:isolate;min-height:100vh}
 @media(min-width:600px){[data-phase] .hero{padding-inline:34px}.hero .sky-status{font-size:14px;padding-inline:13px}}
 @media(prefers-reduced-motion:reduce){#atmosphere *, .hero *, .hero:after{animation:none!important;transition:none!important}}
 #atmosphere.paused *{animation-play-state:paused}
-[data-phase] header .sync{min-width:40px;gap:0;color:var(--floating)}
+[data-phase] header .sync{min-width:40px;gap:0;color:var(--ink)}
 [data-phase] header .sync svg{width:19px}
 [data-phase] header .sync.spin svg{margin-right:4px}
 [data-phase] main>section>.title .text,[data-phase] .wxhint button{font-weight:700}
@@ -74,8 +65,6 @@ body{isolation:isolate;min-height:100vh}
 [data-orb=moon][data-weather=clear] .meteor{position:absolute;pointer-events:none;left:86%;top:0;width:52px;height:1.4px;background:linear-gradient(90deg,#fff,transparent);box-shadow:0 0 4px #fff5;opacity:0;z-index:-4;animation:meteor 26s linear infinite 3s}
 @keyframes meteor{0%{opacity:0;transform:translate(0,0) rotate(-24deg)}1%{opacity:.85}4%{opacity:0;transform:translate(-155px,69px) rotate(-24deg)}100%{opacity:0;transform:translate(-155px,69px) rotate(-24deg)}}
 [data-phase] .wxhero .wxtop small,[data-phase] .wxhero .now small,[data-phase] .wxfooter{color:#eff9ff}
-[data-light=dark] .wxday:not(.today) .wxdate{background:#234866}
-[data-light=dark] .wxday.travel .wxdate{background:#0953a5}
 @media(prefers-reduced-motion:reduce){.hero .meteor{display:none}}
 /* The northern lights are decorative, independent of the forecast. */
 .vista,.polar{display:none}
@@ -96,32 +85,5 @@ body{isolation:isolate;min-height:100vh}
 .town-dots{animation:town 3.5s ease-in-out alternate infinite}
 @keyframes aurora{0%{transform:translate(-5%,1%) scale(1,1) skewX(-6deg)}55%{transform:translate(5%,7%) scale(1.05,1.08) skewX(5deg)}100%{transform:translate(8%,-3%) scale(1.13,.92) skewX(10deg)}}
 @keyframes town{from{opacity:.7}to{opacity:1}}
-[data-light=dark] header{background:linear-gradient(105deg,#091730e8,#12294bcd 49%,#162444dc);border-color:#ffffff21}
-[data-light=dark] nav:not([hidden]){background:linear-gradient(110deg,#0c203be6,#10213ced);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-[data-light=dark] nav .active{background:linear-gradient(180deg,#4cf7dc23,transparent);border-radius:14px;color:#93f8eb;text-shadow:0 0 12px #56e5e440}
-[data-light=dark] nav .active svg{filter:drop-shadow(0 0 4px #67fff075)}
-[data-light=dark] .days button:not(.chosen),[data-light=dark] .chips button:not(.chosen),[data-light=dark] .segments button:not(.chosen){color:#deecff;background:#0c1c3eab;border-color:#b0ddff5c}
-[data-light=dark] .days button strong{color:white}
-[data-light=dark] .days button.chosen,[data-light=dark] .chips button.chosen,[data-light=dark] .segments button.chosen{background:linear-gradient(143deg,#a1ffea,#8fd5ff);border-color:#e1fff6;color:#102b46;box-shadow:0 4px 15px #398fda3b}
-[data-light=dark] .days button.chosen strong{color:#102b46}
-[data-light=dark] .route h2 i{color:#a6f7ed}
-[data-light=dark] .route,[data-light=dark] main>.title,[data-light=dark] .time,[data-light=dark] .bkheader,[data-light=dark] main>p,[data-light=dark] main>section>.title,[data-light=dark] .wxhint{ text-shadow:0 1px 4px #031831,0 0 10px #071730}
-[data-light=dark] .route div,[data-light=dark] main>.title small,[data-light=dark] .time small,[data-light=dark] main>p,[data-light=dark] main>p a,[data-light=dark] main>section>.title small,[data-light=dark] main>section>.title .text,[data-light=dark] .wxhint>*{color:#eff7ff}
-[data-light=dark] .weather{background:linear-gradient(115deg,#132e52e6,#15315ab8);border:1px solid #9fccff73;color:#f4faff}
-[data-light=dark] .weather strong{color:#98dcff}
-[data-light=dark] .weather strong i{color:#ffc095}
-[data-light=dark] .weather small{color:#cee4fd}
-[data-light=dark] .event article,[data-light=dark] .rental article,[data-light=dark] .place:not(dialog .place),[data-light=dark] .tile,[data-light=dark] .assist{color:#f8fbff;background:linear-gradient(127deg,#102343f5,#162c50e8);border:1px solid #afd8ff46;box-shadow:inset 0 1px 0 #ffffff0a,0 5px 18px #04132d25}
-[data-light=dark] .event p,[data-light=dark] .rental p,[data-light=dark] main .place p,[data-light=dark] main .place small,[data-light=dark] .tile-label small,[data-light=dark] .assist p,[data-light=dark] .assist small{color:#c9def6}
-[data-light=dark] .event aside,[data-light=dark] .assist .cost{color:#e0f2ff;background:#769fd426}
-[data-light=dark] .event .text,[data-light=dark] .rental :is(.copy,.text,a),[data-light=dark] main .place a,[data-light=dark] .hotline{color:#9ed7ff}
-[data-light=dark] .rental .lead,[data-light=dark] .assist-head{color:#fff}
-[data-light=dark] .rental .lead+.line,[data-light=dark] .hotline:first-of-type,[data-light=dark] main .place>small{color:#96f0dd}
-[data-light=dark] .rental .line+.line,[data-light=dark] .hotline,[data-light=dark] main .place .pair+.pair{border-color:#bae1ff2b}
-[data-light=dark] .drivehead{background:linear-gradient(120deg,#142f55cf,#086665d4);border:1px solid #a8e5f350}
-[data-light=dark] .assist .chatgo{background:#266ad5}
-[data-light=dark] .assist .saygo{color:#aaffeb;background:#174d5b}
-[data-light=dark] main .place .inline-photo small:not([hidden]){color:#44576c}
-[data-light=dark] .wxhero{background:linear-gradient(110deg,#0d1e42e8,#19365ca3);border-color:#bbf5ff6b}
 @media(min-width:800px){.vista>.valley{width:100%;height:68%}}
 @media(prefers-reduced-motion:reduce){.vista .polar,.town-dots,.hero .polar{animation:none!important}}
