@@ -1,0 +1,30 @@
+{
+  "id": "./",
+  "name": "우리 여행 · 가족 일정",
+  "short_name": "우리 여행",
+  "lang": "ko",
+  "display": "standalone",
+  "scope": "./",
+  "background_color": "#f4f7fb",
+  "theme_color": "#f4f7fb",
+  "icons": [
+    {
+      "src": "icon192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "description": "가족이 함께 보는 여행 일정과 예약, 날씨, 가고 싶은 곳",
+  "prefer_related_applications": false
+}

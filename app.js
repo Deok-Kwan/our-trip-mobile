@@ -2,6 +2,11 @@
 const $=s=>document.querySelector(s),main=$('main'),modal=$('dialog'),head=$('header'),nav=$('nav')
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const paths={
+ plus:'M5 12h14m-7-7v14',
+ check:'M4 12l5 5L20 6',
+ heart:'M20.6 5.7a5.4 5.4 0 0 0-7.7 0L12 6.6l-.9-.9a5.4 5.4 0 0 0-7.7 7.6L12 21l8.6-7.7a5.4 5.4 0 0 0 0-7.6Z',
+ person:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2',
+ edit:'M15 5l4 4M4 20l4-1L21 6l-4-4L4 15z',
  route:'M4 12L21 3l-9 18-1-8-7-1z',
  camera:'M3 7h4l2-3h6l2 3h4v13H3zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
  rest:'M5 12h14v2a7 7 0 0 1-14 0zM8 9q-2-1 0-3t0-3m4 6q-2-1 0-3t0-3m4 6q-2-1 0-3t0-3',
@@ -23,9 +28,9 @@ const paths={
 const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[k]+'"/></svg>'
 const btn=(act,label,cls='',aria='')=>'<button type="button" data-a="'+esc(act)+'" class="'+cls+'" '+(aria?'aria-label="'+esc(aria)+'"':'')+'>'+label+'</button>'
 const anchor=(url,label,cls='')=>/^https?:\/\//i.test(url)?'<a href="'+esc(url)+'" class="'+cls+'" target="_blank" rel="noopener noreferrer">'+label+'</a>':label
-const key='ourtrip-v1-'+location.pathname.replace(/index\.html$/,'')+'-',get=k=>{try{return localStorage.getItem(key+k)}catch{}},set=(k,v)=>{try{localStorage.setItem(key+k,v)}catch{}}
-const idFrom=x=>String(x||'').trim().match(/^(?:https:\/\/docs\.google\.com\/spreadsheets\/(?:u\/\d+\/)?d\/|#?sheet=)?([\w-]{28,90})(?:[/?#].*)?$/)?.[1]
-let id=idFrom(location.hash)||idFrom(get('id')),tabs=[],stamp=0,busy=false,failed=false,saved=false,db,day=0,page='plan',section=0,sub=0,filter='',star=false,selected=0,epoch=0,toastTimer
+const {key,get,set,parse:idFrom}=tripLink
+let id=tripLink.standalone?tripLink.installedId():tripLink.current||idFrom(get('id'))||tripLink.pending(),tabs=[],stamp=0,busy=false,failed=false,saved=false,db,day=0,page='plan',section=0,sub=0,filter='',star=false,selected=0,epoch=0,toastTimer
+tripLink.take(id)
 const orig=()=> 'https://docs.google.com/spreadsheets/d/'+id+'/edit'
 const V=(r,k)=>r?.[k]?.v||''
 const tab=name=>tabs.find(t=>t.name===name)
@@ -151,11 +156,11 @@ function boarding(r){
  const val=V(r,c),time=val.match(/\d{1,2}:\d{2}/)?.[0]||''
  return '<div><b>'+esc(val.replace(time,'').trim())+'</b><strong>'+esc(time)+'</strong></div>'
  }
- return '<article class="boarding '+(V(r,'A')==='귀국'?'inbound':'')+'"><div class="passhead">'+icon('plane')+'<b>'+esc(V(r,'A'))+' · '+esc(V(r,'D'))+'</b><span>'+esc(V(r,'B'))+'</span></div><div class="airports">'+end('E')+'<div class="airpath"><i></i>'+icon('plane')+'<i></i></div>'+end('G')+'</div><div class="passfoot">'+icon('ticket')+'<b>탑승 · 수속</b> '+esc(V(r,'I'))+'</div></article>'
+ return '<article class="boarding '+(V(r,'A')==='귀국'?'inbound':'')+'"><div class="passhead">'+icon('plane')+'<b>'+esc(V(r,'A'))+' · '+esc(V(r,'D'))+'</b><span>'+esc(V(r,'B'))+'</span></div><div class="airports">'+end('E')+'<div class="airpath"><i></i>'+icon('plane')+'<i></i></div>'+end('G')+'</div><div class="passfoot">'+icon('ticket')+'<b>탑승 · 수속</b><span>'+readable(V(r,'I'))+'</span></div></article>'
 }
 function lodging(r){
  const car=V(r,'A')==='렌터카'
- return '<article class="stay"><div class="stayhead">'+icon(car?'car':'bed')+' '+esc(V(r,'A'))+'<span>'+esc(V(r,'B'))+'</span></div><h3>'+esc(V(r,'D'))+'</h3><div class="idline"><small>예약번호</small><b>'+field(r.G)+'</b>'+(V(r,'G')&&!V(r,'G').includes('없음')?btn('copy:'+V(r,'G'),icon('copy'),'copy','예약번호 복사'):'')+'</div><p>'+field(r.I)+'</p>'+(car?btn('page:car','수령 · 반납 안내 '+icon('arrow'),'text'):'')+'</article>'
+ return '<article class="stay"><div class="stayhead">'+icon(car?'car':'bed')+'<b>'+esc(V(r,'A'))+'</b><span>'+esc(V(r,'B'))+'</span></div><h3>'+esc(V(r,'D'))+'</h3><div class="idline"><small>예약번호</small><b>'+field(r.G)+'</b>'+(V(r,'G')&&!V(r,'G').includes('없음')?btn('copy:'+V(r,'G'),icon('copy'),'copy','예약번호 복사'):'')+'</div><p>'+field(r.I)+'</p>'+(car?btn('page:car','수령 · 반납 안내 '+icon('arrow'),'text'):'')+'</article>'
 }
 function gallery(rows){
  const photos=rows.filter(r=>r.H?.photo||r.H?.img)
@@ -172,20 +177,33 @@ function spark(hours){
  const dots=[...new Set([t.indexOf(lo),t.indexOf(hi)])].map(i=>'<circle cx="'+points[i][0]+'" cy="'+points[i][1]+'" r="3.5" fill="white" stroke="#008780" stroke-width="2"/><text font-size="11" font-weight="700" fill="#006b67" x="'+Math.max(16,Math.min(303,points[i][0]))+'" y="'+(points[i][1]-7)+'" text-anchor="middle">'+t[i]+'°</text>').join('')
  return '<svg class="spark" viewBox="0 0 320 88" role="img" aria-label="하루 기온 추이"><defs><linearGradient id="sparkfill" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#58cebc" stop-opacity=".46"/><stop offset="1" stop-color="#58cebc" stop-opacity=".06"/></linearGradient></defs><path d="'+line+' L312 69 H8 Z" fill="url(#sparkfill)"/><path d="'+line+'" stroke="#008780" stroke-width="2.5"/>'+dots+labels+'</svg>'
 }
+function textParts(value){
+ // Preserve source text including punctuation. Only insert optional wrap points.
+ return esc(value)
+  .replace(/([”’])(?=[가-힣])/gu,'$1<wbr>')
+  .replace(/([가-힣]+)([~～])(?=[가-힣])/gu,'<span class="unit">$1$2</span><wbr>')
+  .replace(/([~～])(?=[가-힣0-9])/gu,'$1<wbr>')
+  .replace(/(\d{4}-\d{2}-\d{2}|\d{2}-\d{2}(?=[,\s~]|$)|\d{3,4}-\d{3,4})(?![-\d])/gu,'<span class="numeric-part">$1</span>')
+}
+function tripDates(value){
+ const [first,...rest]=String(value||'').split(/(?=\s+~\s+)/)
+ return '<span class="unit">'+esc(first)+'</span>'+(rest.length?' <span class="unit">'+esc(rest.join('').trim())+'</span>':'')
+}
 // Keep dates, phone numbers, short parentheticals and their punctuation together.
 // Only the presentation changes. Text content and the original clipboard value stay intact.
 function readable(value){
  const text=String(value??'')
- const tokens=/[（(][^()（）\r\n]{1,20}[）)][.,!?]?|[^\s(（]+(?:[ \t]+[·|→~/](?=\s|$))?/gu
+ const tokens=/[（(][^()（）\r\n]{1,20}[）)][.,!?]?|[^\s(（]+(?:[ \t]+[·|→~/〉](?=\s|$))?/gu
  let html='',offset=0
  for(const m of text.matchAll(tokens)){
   const token=m[0]
-  if(!/\d[-:]\d|^[（(]|[·→|]|\s[~/]$|^[A-Z]{2}\d{3,4}/.test(token))continue
-  const content=esc(token).replace(/·(?=[가-힣])/g,'·<wbr>')
-  html+=esc(text.slice(offset,m.index))+'<span class="unit">'+content+'</span>'
+  if(!/\d[-:]\d|^[（(]|[·→|]|\s[~/〉]$|^[A-Z]{2}\d{3,4}/.test(token))continue
+  const content=textParts(token).replace(/·(?=[가-힣])/g,'·<wbr>')
+  const phone=/\d{3,4}-\d{4}/.test(token)
+  html+=textParts(text.slice(offset,m.index))+'<span class="unit'+(phone?' phone-unit':'')+'">'+content+'</span>'
   offset=m.index+token.length
  }
- return html+esc(text.slice(offset))
+ return html+textParts(text.slice(offset))
 }
 let itineraryView='detail'
 function routeText(text){
@@ -193,7 +211,7 @@ function routeText(text){
 }
 function itineraryStop(row){
  const kind=V(row,'A'),start=V(row,'B'),end=V(row,'C'),place=V(row,'G'),note=V(row,'I')
- const iconName=({항공:'plane',이동:'route',렌터카:'car',숙소:'bed',공항:'ticket',휴식:'rest',관광:'camera',방문:'pin'})[kind]||'pin'
+ const iconName=({항공:'plane',이동:'route',렌터카:'car',숙소:'bed',공항:'ticket',휴식:'rest',관광:'camera',방문:'pin',식사:'rest',카페:'rest',체험:'camera'})[kind]||'pin'
  const original=V(row,'D'),suffix=kind==='렌터카'&&original.match(/\s*[〉›]\s*(사진\s*·\s*영상)\s*$/)
  const heading=suffix?original.slice(0,suffix.index):original
  const go=(action,label)=>btn(action,esc(label)+icon('arrow'),'event-link',heading+' '+label)
@@ -203,15 +221,16 @@ function itineraryStop(row){
  else if(kind==='항공'||kind==='숙소')link=go('page:book','예약 정보')
  const hours='<div class="time"><strong>'+esc(start||'—')+'</strong>'+(end?'<small><span>~</span>'+esc(end)+'</small>':'')+'</div>'
  const marker='<div class="track" aria-hidden="true"><span class="dot">'+icon(iconName)+'</span></div>'
- const category='<div class="stop-kind"><span>'+esc(kind)+'</span>'+link+'</div>'
+ const pen=row.D?.n?btn('edit-event:'+row.D.n,icon('edit'),'stop-edit',heading+' 일정 수정'):''
+ const category='<div class="stop-kind"><span>'+esc(kind)+'</span>'+link+pen+'</div>'
  const info=(place?'<p class="stop-place">'+routeText(place)+'</p>':'')+(note?'<p class="stop-note">'+readable(note)+'</p>':'')
- return '<li class="event ev-'+iconName+'">'+hours+marker+'<div class="stop">'+category+'<h3>'+readable(heading)+'</h3>'+info+'</div></li>'
+ return '<li data-row="'+esc(row.D?.n)+'" class="event ev-'+iconName+'">'+hours+marker+'<div class="stop">'+category+'<h3>'+readable(heading)+'</h3>'+info+'</div></li>'
 }
 function itineraryCard(r,events){
  const choice=(v,label)=>'<button type="button" data-a="itinerary:'+v+'" aria-pressed="'+(itineraryView===v)+'" aria-controls="day-stops">'+label+'</button>'
  const date=V(r,'B').replace(/\.\s*(?=\d)/g,'.')
  const header='<div class="timeline-head"><div><h2 id="timeline-title">'+esc(V(r,'A'))+' 일정</h2><small>'+esc(date)+' · 총 '+events.length+'개</small></div>'+
-  '<div class="timeline-view" role="group" aria-label="일정 표시 방식">'+choice('brief','요약')+choice('detail','상세')+'</div></div>'
+  '<div class="timeline-view" role="group" aria-label="일정 표시 방식">'+choice('brief','요약')+choice('detail','상세')+'</div>'+btn('new-event',icon('plus')+'추가','add-item','일정 추가')+'</div>'
  return '<article class="timeline surface" data-view="'+itineraryView+'" aria-labelledby="timeline-title">'+header+
   '<ol id="day-stops" role="list">'+events.map(itineraryStop).join('')+'</ol>'+(!events.length?'<p>이날 등록된 일정이 없습니다.</p>':'')+'</article>'
 }
@@ -221,8 +240,8 @@ function plan(){
  day=Math.min(day,days.length-1)
  const {r,events}=days[day],date=md(V(r,'B')),w=forecast().find(x=>md(x.date)===date)
  const nearby=[...places(0),...places(1)].filter(p=>date&&md(V(p,'A'))===date)
- return '<section class="hero"><div><b>'+esc(daysLeft())+'</b> '+esc(V(t.rows[1],'I'))+'</div><h1>'+esc(V(t.rows[1],'A'))+'</h1><p>'+esc(V(t.rows[1],'E'))+'</p></section>'+
- '<section class="day-overview surface"><div class="days">'+days.map(({r},i)=>btn('day:'+i,esc(V(r,'A'))+'<strong>'+esc((md(V(r,'B'))||V(r,'B')).split('/').at(-1))+'</strong>'+esc(V(r,'B').match(/[월화수목금토일]/)?.[0]||''),i===day?'chosen':'')).join('')+'</div>'+
+ return '<section class="hero"><div><b>'+esc(daysLeft())+'</b> '+esc(V(t.rows[1],'I'))+'</div><h1>'+esc(V(t.rows[1],'A'))+'</h1><p>'+tripDates(V(t.rows[1],'E'))+'</p></section>'+
+ '<section class="day-overview surface"><div class="days">'+days.map(({r},i)=>btn('day:'+i,'<span class="day-index">'+esc(V(r,'A'))+'</span><strong>'+esc((md(V(r,'B'))||V(r,'B')).split('/').at(-1))+'</strong><span class="weekday">'+esc(V(r,'B').match(/[월화수목금토일]/)?.[0]||'')+'</span>',i===day?'chosen':'')).join('')+'</div>'+
  '<div class="route"><h2>'+routeText(V(r,'D'))+'</h2><div>'+icon('bed')+'<span>'+readable(V(r,'G'))+'</span></div></div>'+
  (w?btn('page:sky',wxSymbol(w.code)+'<span>'+esc(w.label+' · '+w.desc)+'<small>'+esc(w.rain+'   '+w.snow)+'</small></span><strong><i>'+esc(w.hi)+'</i> '+esc(w.lo)+'</strong>'+icon('arrow'),'weather'):'')+
  '</section>'+itineraryCard(r,events)+(nearby.length?title('이날 가볼 곳',nearby.length+'곳')+gallery(nearby)+nearby.map(placeCard).join(''):'')+
@@ -247,7 +266,7 @@ function passengerCard(t,start){
   const name=V(r,'B'),num=V(r,'D'),note=V(r,'G')
   return '<tr><th scope="row"><div class="traveller"><span class="seat-index">'+esc(V(r,'A')||i+1)+'</span><div>'+esc(name||'이름 미정')+(note?'<small>'+esc(note)+'</small>':'')+'</div></div></th><td class="eticket">'+esc(num||'미등록')+'</td><td>'+copyNumber(num,name+' 전자항공권 번호')+'</td></tr>'
  }).join('')
- return '<article class="passengers" aria-labelledby="bk2"><div class="pnr"><div><small>'+esc(V(pnr,'A')||'항공 예약번호')+'</small><div class="pnr-code"><strong>'+esc(code||'미등록')+'</strong>'+copyNumber(code,'항공 예약번호')+'</div></div>'+icon('ticket')+'</div><div class="party">'+field(summary.E)+'</div><table><thead><tr><th scope="col">'+esc(V(heading,'B')||'탑승자')+'</th><th scope="col">'+esc(V(heading,'D')||'전자항공권 번호')+'</th><th scope="col" aria-label="번호 복사"></th></tr></thead><tbody>'+lines+'</tbody></table>'+(pnr?.E?'<footer><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2"/></svg><span>'+field(pnr.E)+'</span></footer>':'')+'</article>'
+ return '<article class="passengers" aria-labelledby="bk2"><div class="pnr"><div><small>'+esc(V(pnr,'A')||'항공 예약번호')+'</small><div class="pnr-code"><strong>'+esc(code||'미등록')+'</strong>'+copyNumber(code,'항공 예약번호')+'</div></div>'+icon('ticket')+'</div><div class="party">'+field(summary.E)+'</div><table><caption class="large-caption">탑승자별 전자항공권 번호</caption><thead><tr><th scope="col">'+esc(V(heading,'B')||'탑승자')+'</th><th scope="col">'+esc(V(heading,'D')||'전자항공권 번호')+'</th><th scope="col" aria-label="번호 복사"></th></tr></thead><tbody>'+lines+'</tbody></table>'+(pnr?.E?'<footer><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2"/></svg><span>'+field(pnr.E)+'</span></footer>':'')+'</article>'
 }
 function bookings(){
  const t=tab('예약 정보')
@@ -327,29 +346,37 @@ function places(i){
 }
 function placeCard(r){
  const t=tab('식당')?.rows[Object.values(r)[0]?.n]===r?tab('식당'):tab('행사·가볼 곳')
- return '<article id="spot'+Object.values(r)[0]?.n+'" class="place"><small>'+esc([V(r,'A'),V(r,'E'),V(r,'F'),r.C?.checked?'♥ 찜':''].filter(Boolean).join(' · '))+'</small><h3>'+field(r.G)+'</h3><p>'+field(r.B)+'</p>'+
+ const k=favorites.keyFor(t,r)
+ return '<article id="spot'+Object.values(r)[0]?.n+'" class="place"><div class="place-top"><div><small>'+[V(r,'A'),V(r,'E'),V(r,'F')].filter(Boolean).map((v,i,a)=>'<span class="unit">'+readable(v)+(i<a.length-1?' ·':'')+'</span>').join(' ')+'</small><h3>'+field(r.G)+'</h3></div>'+favorites.heart(k,r)+'</div>'+favorites.badges(k,r)+'<p>'+field(r.B)+'</p>'+
  Object.values(r).filter(c=>c.col>='H'&&media(c)).map(c=>field(c)).join('')+
  Object.values(r).filter(c=>(c.col>='H'||c.col==='D')&&!media(c)).map(c=>'<div class="pair"><small>'+esc(V(t?.rows[4],c.col))+'</small><div>'+field(c)+'</div></div>').join('')+'</article>'
 }
 // A fresh app session always starts with the full single-column cards.
-let exploreColumns=1
+let exploreColumns=1,preferredColumns=1
+window.refreshGridSize=()=>{
+ const n=Math.min(preferredColumns,reading.maxColumns)
+ if(page==='find'&&tabs.length){
+  if(exploreColumns!==n){exploreColumns=n;render(false)}
+  else for(const b of main.querySelectorAll('.layouts [data-a]'))b.disabled=Number(b.dataset.a.split(':')[1])>reading.maxColumns
+ }else exploreColumns=n
+}
 function exploreHeading(count){
- const choices=[1,2,3].map(n=>'<button type="button" data-a="columns:'+n+'" aria-pressed="'+(exploreColumns===n)+'" aria-label="'+n+'열 보기"><span aria-hidden="true" class="layout-icon">'+'<i></i>'.repeat(n*n)+'</span>'+n+'열</button>').join('')
+ const choices=[1,2,3].map(n=>'<button type="button" data-a="columns:'+n+'" aria-pressed="'+(exploreColumns===n)+'" aria-label="'+n+'열 보기" '+(n>reading.maxColumns?'disabled':'')+'><span aria-hidden="true" class="layout-icon">'+'<i></i>'.repeat(n*n)+'</span>'+n+'열</button>').join('')
  return '<div class="title explore-heading"><h2>둘러보기</h2><small aria-live="polite">'+count+'곳</small><div class="layouts" role="group" aria-label="카드 배열">'+choices+'</div></div>'
 }
 function gridPlace(t,r){
  const cells=Object.values(r),n=cells[0].n
  const photo=cells.find(c=>c.photo||c.img||/\.(?:jpe?g|webp|png|avif|gif)(?:[?#]|$)/i.test(c.link))
  const url=photo&&(photoSource(photo)||photo.img||photo.link)
- const name=V(r,'G')||'이름 미등록',region=V(r,'E'),category=V(r,'F')
+ const name=V(r,'G')||'이름 미등록',region=V(r,'E'),category=V(r,'F'),k=favorites.keyFor(t,r)
  const dayLabel=md(V(r,'A'))||V(r,'A')
  const video=cells.some(c=>/youtu\.be\/|youtube(?:-nocookie)?\.com\/|\.(?:mp4|m4v|webm|mov)(?:[?#]|$)/i.test(c.link))
  const tags=[region,category].filter(Boolean).join(' · ')
  const thumb='<span class="tile-cover">'+icon('pin')+(url?'<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="'+esc(url)+'" alt="">':'')+
- (dayLabel?'<span class="tile-date">'+esc(dayLabel)+'</span>':'')+(r.C?.checked?'<span class="tile-star">♥</span>':'')+
+ (dayLabel?'<span class="tile-date">'+esc(dayLabel)+'</span>':'')+
  (video?'<span class="tile-video" aria-hidden="true">▶</span>':'')+'</span>'
- return '<button type="button" class="tile inline-photo" data-tab="'+esc(t.name)+'" data-ref="'+esc(photo?.ref)+'" data-a="spot:'+n+'" aria-haspopup="dialog" aria-label="'+esc([name,dayLabel,tags,r.C?.checked?'찜':'',video?'영상 있음':'','상세 보기'].filter(Boolean).join(', '))+'">'+thumb+
- '<span class="tile-label"><small>'+readable(tags)+'</small><strong>'+readable(name)+'</strong></span></button>'
+ return '<div class="tile-item"><button type="button" class="tile inline-photo" data-tab="'+esc(t.name)+'" data-ref="'+esc(photo?.ref)+'" data-a="spot:'+n+'" aria-haspopup="dialog" aria-label="'+esc([name,dayLabel,tags,video?'영상 있음':'','상세 보기'].filter(Boolean).join(', '))+'">'+thumb+
+ '<span class="tile-label"><small>'+readable(tags)+'</small><strong>'+readable(name)+'</strong>'+favorites.badges(k,r)+'</span></button>'+favorites.heart(k,r)+'</div>'
 }
 function placeList(t,list){
  if(!list.length)return ''
@@ -359,9 +386,11 @@ function placeList(t,list){
 function explore(){
  const t=tab(sub?'식당':'행사·가볼 곳'),a=places(sub),areas=[...new Set(a.map(r=>V(r,'E')).filter(Boolean))]
  if(!t)return allTabs()
- const list=a.filter(r=>(!filter||V(r,'E')===filter)&&(!star||r.C?.checked))
- return '<section class="explore-controls surface">'+exploreHeading(list.length)+menu(['행사 · 가볼 곳','식당'],sub,'sub')+'<div class="chips">'+btn('star','♥ 찜',star?'chosen':'')+['',...areas].map(v=>btn('area:'+v,esc(v||'전체'),filter===v?'chosen':'')).join('')+'</div></section>'+
- (placeList(t,list)||'<article><h3>'+(a.length?'조건에 맞는 장소가 없어요':'아직 등록한 곳이 없어요')+'</h3><p>공유 시트의 '+esc(t.name)+' 탭에 추가하면 다음 동기화 때 표시됩니다.</p>'+anchor(orig(),'공유 시트 열기 ↗')+'</article>')+rawButton(t)
+ const picked=a.filter(r=>favorites.selected(t,r))
+ const list=(star?picked:a).filter(r=>!filter||V(r,'E')===filter)
+ const empty=star?'<article class="no-picks">'+icon('heart')+'<h3>'+(filter?'이 지역에는 아직 찜이 없어요':'아직 찜한 곳이 없어요')+'</h3><p>장소의 하트를 누르면 가족이 찜한 곳을 모아 볼 수 있어요.</p>'+btn('show-places','전체 보기','wide')+'</article>':''
+ return '<section class="explore-controls surface">'+exploreHeading(list.length)+'<div class="explore-type">'+menu(['행사 · 가볼 곳','식당'],sub,'sub')+btn('new-place',icon('plus')+'추가','add-item',sub?'식당 추가':'장소 추가')+'</div><div class="chips">'+'<button type="button" class="pick-filter '+(star?'chosen':'')+'" data-a="star" aria-pressed="'+star+'">'+icon('heart')+'찜 <span class="pick-count">'+picked.length+'</span></button>'+['',...areas].map(v=>btn('area:'+v,esc(v||'전체'),filter===v?'chosen':'')).join('')+'</div>'+favorites.profile()+'</section>'+
+ (placeList(t,list)||empty||'<article><h3>'+(a.length?'조건에 맞는 장소가 없어요':'아직 등록한 곳이 없어요')+'</h3><p>‘＋ 추가’로 가족이 찾은 '+(sub?'식당을':'장소를')+' 함께 모아 보세요.</p>'+btn('new-place',icon('plus')+(sub?'식당 추가':'장소 추가'),'wide')+'</article>')+rawButton(t)
 }
 function wxSymbol(code,night=false){
  const t=weather(),row=t?.nums.find(n=>t.rows[n].K?.num===code)
@@ -427,18 +456,24 @@ function sky(){
  const hero='<section class="wxhero"></section>'
  const shortcuts='<div class="wxnav">'+btn('jump:daily','14일 예보')+btn('jump:hourly','시간별 그래프')+btn('jump:live','<i></i> 라이브')+'</div>'
  return hero+shortcuts+'<section class="surface" id="daily"><div class="title"><h2>14일 예보</h2>'+btn('overview','한눈에 보기 '+icon('grid'),'text')+'</div><div class="wxgrid">'+w.map(dayWeather).join('')+'</div><div class="wxhint">'+btn('wxscroll:0','‹ 첫 주')+'<small>날짜를 누르면 상세 예보가 열려요</small>'+btn('wxscroll:1','둘째 주 ›')+'</div></section>'+
- '<section class="surface" id="hourly"><div class="title"><h2>시간별 예보</h2><small>좌우로 넘겨 보세요 →</small></div><div class="chart"><div class="charttop">'+esc(V(r[28],'G'))+'</div>'+spark(hours)+hourChart(hours)+'</div><div class="snowplan"><b>❄ 강설 예상 시각</b>'+['D','J','P'].map(k=>'<div>'+esc(V(r[37],k))+'</div>').join('')+'</div></section>'+
+ '<section class="surface" id="hourly"><div class="title"><h2>시간별 예보</h2><small>좌우로 넘겨 보세요 →</small></div><div class="chart"><div class="charttop">'+esc(V(r[28],'G'))+'</div>'+'<div class="spark-frame">'+spark(hours)+'</div>'+hourChart(hours)+'</div><div class="snowplan"><b>❄ 강설 예상 시각</b>'+['D','J','P'].map(k=>'<div>'+esc(V(r[37],k))+'</div>').join('')+'</div></section>'+
  '<section class="surface" id="live"><div class="title"><h2>라이브 카메라</h2>'+btn('livegrid','모아 보기 '+icon('grid'),'text')+'</div><div class="live">'+live+'</div></section><p class="source">'+values(r[26],'AE')+'<br>'+values(r[27],'A')+'</p>'+rawButton(t)
 }
 function allTabs(){return title('전체 시트')+tabs.map(t=>btn('raw:'+t.index,icon('grid')+esc(t.name)+' '+icon('arrow'),'wide')).join('')}
 function connect(){
- return '<section class="hero"><div>FAMILY TRIP</div><h1>우리 여행</h1><p>가족의 일정을 한눈에</p></section><article><h2>'+(busy?'시트를 불러오고 있어요':failed?'시트를 불러오지 못했어요':'공유 시트 연결')+'</h2><p>로그인 없이 볼 수 있는 Google Sheets 링크를 붙여넣으세요. 데이터는 이 기기에 저장됩니다. 개인 기기에서만 이용하세요.</p><input type="url" id="url" placeholder="Google Sheets 링크" aria-label="공유 시트 주소" autocomplete="off">'+btn('connect','연결하기','primary')+(id?btn('sync','다시 시도','wide')+anchor(orig(),'원본에서 권한 확인 ↗'):'')+'</article>'+install()
+ const hero='<section class="hero"><div>FAMILY TRIP</div><h1>우리 여행</h1><p>가족의 일정을 한눈에</p></section>'
+ if(busy)return hero+'<article role="status"><h2>여행 일정을 불러오고 있어요</h2><p>처음 연결할 때는 잠시 걸릴 수 있어요.</p></article>'
+ return hero+'<article><h2>'+(failed?'시트를 불러오지 못했어요':'가족 일정 연결')+'</h2><p>가족이 보낸 설치 링크나 공유 시트 주소를 붙여넣으세요. 첫 연결 후에는 이 기기에 일정이 저장돼요.</p><input type="url" id="url" placeholder="설치 링크 또는 시트 주소" aria-label="가족 설치 링크 또는 공유 시트 주소" autocomplete="off" spellcheck="false">'+btn('connect','연결하기','primary')+(id?btn('sync','다시 시도','wide')+anchor(orig(),'원본에서 권한 확인 ↗'):'')+'</article>'+install()
 }
 function install(){
- return '<details class="card"><summary>홈 화면에 설치하기</summary>'+(id?btn('copy:'+orig(),'시트 연결 주소 복사','wide'):'')+'<p>HTTPS 주소를 휴대폰 기본 브라우저에서 여세요.</p><p>'+readable('iPhone · Safari → 공유 → 홈 화면에 추가 → 웹 앱으로 열기 → 추가')+'</p><p>'+readable('Android · Chrome → ⋮ → 홈 화면에 추가 → 설치')+'</p><p>설치한 앱이 처음에 비어 있으면 원본 시트 링크를 다시 붙여넣으세요. 연결 후 오프라인 저장 상태를 확인하세요.</p></details>'
+ const url=tripLink.link(id,true)
+ const setup=tripLink.standalone?'':'<a href="'+esc(url)+'" class="wide">'+icon('phone')+' 휴대폰 설치 안내 열기 '+icon('arrow')+'</a>'
+ return setup+(id?'<details class="card"><summary>가족에게 설치 링크 보내기</summary><p>예약과 찜을 볼 수 있어요. '+(familyEditor.enabled?'일정과 장소도 편집할 수 있어요. ':'')+' 가족끼리만 공유하세요.</p>'+
+ (navigator.share?btn('share-trip','설치 링크 공유','primary'):'')+btn('copy:'+url,'가족 설치 링크 복사','wide')+btn('copy:'+orig(),'시트 연결 주소 복사','wide')+
+ '<p>설치한 앱에 연결 화면이 뜨면 가족이 보낸 설치 링크를 그대로 붙여넣으세요.</p></details>':'')
 }
 function bar(){
- head.innerHTML='<div class="top"><div class="brand"><img src="icon192.png" alt=""><div>우리 여행'+(tabs.length?'<small class="local-status"></small>':'')+'</div></div>'+(tabs.length?btn('sync',icon('sync')+(busy?'확인 중':failed?'저장본':''),busy?'sync spin':'sync','새로고침 · 최근 동기화 '+dateString(stamp))+btn('search',icon('search'),'circle','전체 검색')+btn('menu',icon('menu'),'circle','전체 메뉴'):'')+'</div>'
+ head.innerHTML='<div class="top"><div class="brand"><img src="icon192.png" alt=""><span class="brand-name">우리 여행</span>'+(tabs.length?'<small class="local-status"></small>':'')+'</div>'+btn('reading','<span>가</span><sup>+</sup>','circle type-button','글자 크기와 굵기')+(tabs.length?btn('sync',icon('sync')+'<span>'+(busy?'확인 중':failed?'저장본':'')+'</span>',busy?'sync spin':'sync','새로고침 · 최근 동기화 '+dateString(stamp))+btn('search',icon('search'),'circle','전체 검색')+btn('menu',icon('menu'),'circle','전체 메뉴'):'')+'</div>'
  nav.innerHTML=tabs.length?pages.map(([k,i,l])=>btn('page:'+k,icon(i)+l,k===page?'active':'')).join(''):''
  nav.hidden=!tabs.length
  atmosphere.refresh()
@@ -452,10 +487,11 @@ function render(reset=false){
  if(!reset)for(const [sel,x] of pos)if(main.querySelector(sel))main.querySelector(sel).scrollLeft=x
  if(mini&&$('.wxgrid')){$('.wxgrid').classList.add('mini');$('[data-a="overview"]').textContent='크게 보기'}
  atmosphere.refresh()
+ if(page==='find')favorites.status()
  if(reset)window.scrollTo(0,0)
 }
 function settings(){
- popup('우리 여행','<article><b>최근 동기화 · '+esc(dateString(stamp))+'</b><p>'+(saved?'이 기기에 시트와 삽입 사진 저장됨':'기기 저장 실패')+'<br>'+(navigator.serviceWorker?.controller?'오프라인 실행 준비 완료':'오프라인 실행 미확인')+'<br>앱을 보는 동안 5분마다 확인합니다. 변경은 원본에서 해주세요. 웹 사진, 지도, YouTube 영상은 인터넷이 필요합니다.</p>'+btn('sync','지금 동기화','primary')+anchor(orig(),'원본 시트에서 수정 ↗','wide')+'</article>'+btn('motion',get('still')==='1'?'배경 움직임 켜기':'배경 움직임 끄기','wide')+install()+allTabs()+'<p>연결을 해제하면 이 앱에 저장한 여행 정보가 삭제됩니다. 원본 시트는 유지됩니다.</p>'+btn('forget','이 기기에서 연결 해제','wide'))
+ popup('우리 여행',btn('reading','글자 크기와 굵기 <strong class="size-value">'+reading.size+'%</strong>'+icon('arrow'),'wide read-option')+'<article><b>최근 동기화 · '+esc(dateString(stamp))+'</b><p>'+(saved?'이 기기에 시트와 삽입 사진 저장됨':'기기 저장 실패')+'<br>'+(navigator.serviceWorker?.controller?'오프라인 실행 준비 완료':'오프라인 실행 미확인')+'<br>웹 사진, 지도, YouTube 영상은 인터넷이 필요합니다.</p>'+familyEditor.settings()+btn('sync','지금 동기화','primary')+anchor(orig(),'원본 시트에서 수정 ↗','wide')+'</article>'+btn('motion',get('still')==='1'?'배경 움직임 켜기':'배경 움직임 끄기','wide')+install()+allTabs()+'<p>연결을 해제하면 이 기기의 여행 정보와 편집 연결, 찜 정보가 삭제됩니다. 원본 시트와 가족에게 공유한 찜은 유지돼요. 지울 찜은 먼저 해제하세요.</p>'+btn('forget','이 기기에서 연결 해제','wide'))
 }
 function search(q){
  const out=$('#results'),key=q.trim().toLowerCase()
@@ -484,21 +520,27 @@ function show(data){
  if(next===signature){dispose(parsed);return false}
  const first=!tabs.length
  sheetImages.clear();dispose(tabs);tabs=parsed;signature=next
+ favorites.attach(data.id)
+ familyEditor.attach(data.id)
  if(first){day=Math.max(0,groups().findIndex(d=>md(V(d.r,'B'))===md(localDate())))}
  return true
 }
-async function sync(manual=false){
- if(!id||busy)return
+let inFlight
+function sync(manual=false,bypass=false){
+ if(!id||busy)return inFlight
+ return inFlight=loadTrip(manual,bypass)
+}
+async function loadTrip(manual,bypass){
  const run=epoch
  busy=true;bar()
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000)
  let changed=false,prev=failed,wasSaved=saved
  try{
- const resp=await fetch(orig().replace('/edit','/export?format=xlsx'),{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal})
+ const resp=await fetch(orig().replace('/edit','/export?format=xlsx')+(bypass?'&fresh='+Date.now():''),{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal})
  if(!resp.ok||Number(resp.headers.get('content-length'))>25000000)throw Error('HTTP')
  const data={id,bytes:await resp.arrayBuffer(),stamp:Date.now()}
  if(run!==epoch)return
- changed=show(data);failed=false;set('id',id)
+ changed=show(data);failed=false;set('id',id);set('pending','')
  try{await storage('put',data);saved=true}catch{saved=false}
  if(manual)toast(changed?'새 내용을 불러왔어요':'최신 상태입니다')
  }catch{if(run===epoch){failed=true;if(manual)toast('인터넷과 시트 공유 권한을 확인하세요')}}
@@ -512,6 +554,12 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('button[data-a]')
  if(!b)return
  const [a,...rest]=b.dataset.a.split(':'),v=rest.join(':')
+ if(['new-place','new-event','edit-event','join-editor'].includes(a))return familyEditor.open(a,v)
+ if(a==='reading')return reading.open()
+ if(a==='heart')return favorites.toggle(b,v)
+ if(a==='nickname')return favorites.edit()
+ if(a==='pick-sync')return favorites.sync()
+ if(a==='show-places'){star=false;filter='';render(true);return}
  if(a==='itinerary'&&(v==='brief'||v==='detail')){
   const card=b.closest('.timeline')
   if(!card)return
@@ -521,6 +569,8 @@ document.addEventListener('click',async e=>{
   return
  }
  if(a==='columns'&&[1,2,3].includes(+v)){
+  if(+v>reading.maxColumns)return
+  preferredColumns=+v
   if(exploreColumns===+v)return
   exploreColumns=+v
   render(false)
@@ -551,6 +601,11 @@ document.addEventListener('click',async e=>{
  if(a==='livegrid'){b.textContent=$('.live').classList.toggle('compact')?'크게 보기':'모아 보기';return}
  if(a==='wxscroll')return $('.wxgrid').scrollTo({left:+v?$('.wxgrid').scrollWidth:0,behavior:'smooth'})
  if(a==='close')return modal.close()
+ if(a==='share-trip'){
+  try{await navigator.share({title:'우리 여행 설치하기',url:tripLink.link(id,true)})}
+  catch(e){if(e.name!=='AbortError')popup('가족 설치 링크 복사',btn('copy:'+tripLink.link(id,true),'링크 복사','wide'))}
+  return
+ }
  if(a==='copy'){try{await navigator.clipboard.writeText(v);if(modal.open)b.textContent='복사 완료';else toast('복사했어요')}catch{popup('길게 눌러 복사','<p>'+esc(v)+'</p>')}return}
  if(a==='menu')return settings()
  if(a==='motion'){
@@ -565,19 +620,20 @@ document.addEventListener('click',async e=>{
  if(a==='forget')return popup('연결을 해제할까요?',btn('clear','저장 정보 삭제','primary')+btn('close','취소','wide'))
  if(a==='internal'){const t=tabs.find(x=>v.includes(x.name));if(t){selected=t.index;page='raw'}else return window.open(orig()+'#'+v,'_blank','noopener')}
  if(a==='clear'){
-  epoch++;busy=false;set('id','')
+  epoch++;busy=false;inFlight=null;favorites.detach();familyEditor.detach();tripLink.forget(id);set('id','');set('pending','')
   try{await storage('delete')}catch{if(saved)return popup('삭제 실패','브라우저 설정에서 사이트 데이터를 삭제하세요.')}
-  set('id','');set('rental-marks','');id=null;sheetImages.clear();dispose(tabs);tabs=[];signature='';failed=saved=false;exploreColumns=1;itineraryView='detail';page='plan';history.replaceState(null,'',location.href.split('#')[0])
+  set('id','');set('rental-marks','');id=null;sheetImages.clear();dispose(tabs);tabs=[];signature='';failed=saved=false;preferredColumns=exploreColumns=1;itineraryView='detail';page='plan';history.replaceState(null,'',location.href.split('#')[0])
  }
  if(a==='connect'){
- const next=idFrom($('#url').value)
- if(!next)return toast('Google Sheets 링크를 확인하세요')
+ const invitation=tripLink.split($('#url').value),next=invitation.id
+ if(!next)return toast('가족 설치 링크나 시트 주소를 확인하세요')
  if(busy)return toast('연결 중입니다')
+ tripLink.keep(next,invitation.token)
  id=next;sync(true);return render()
  }
  modal.close()
- if(a==='sync')return sync(true)
- if(a==='page'){page=v;if(page==='car')section=0}
+ if(a==='sync'){favorites.sync();familyEditor.watch();return sync(true)}
+ if(a==='page'){page=v;if(page==='car')section=0;if(page==='find')favorites.sync()}
  if(a==='delay'){page='car';section=3}
  if(a==='dropoff'){page='car';section=1}
  if(a==='day')day=+v
@@ -590,7 +646,10 @@ document.addEventListener('click',async e=>{
 })
 async function init(){
  if('serviceWorker' in navigator&&location.protocol!=='file:'){
-  if(navigator.serviceWorker.controller)navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload(),{once:true})
+  if(navigator.serviceWorker.controller)navigator.serviceWorker.addEventListener('controllerchange',()=>{
+   if(familyEditor.editing||document.querySelector('dialog[open]')){toast('다음에 앱을 열면 업데이트돼요.');return}
+   location.reload()
+  },{once:true})
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>toast('오프라인 앱 설치 실패'))
  }
  try{db=await openDB();const cache=await storage('get');if(cache&&(!id||id===cache.id)){id=cache.id;show(cache);saved=true}}catch{}

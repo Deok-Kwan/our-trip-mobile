@@ -126,7 +126,7 @@ function rideDelay(t){
  '<div class="ride-actions">'+(ko?btn('copy:'+ko,icon('copy')+'문구 복사','ride-main'):'')+anchor(support,icon('chat')+'채팅 열기 ↗','ride-sub')+'</div>'+
  '<p>렌터카 예약을 선택하고 복사한 문구를 보내세요.</p></article>'+
  '<article class="howto">'+start(2,'답이 없으면 전화','통화 안내')+
- '<a class="ride-sub direct" href="tel:'+korean.replace(/-/g,'')+'">'+icon('phone')+'한국어 상담 · '+esc(korean)+'</a>'+
+ '<a class="ride-sub direct" href="tel:'+korean.replace(/-/g,'')+'">'+icon('phone')+'<span>한국어 상담</span>'+readable(korean)+'</a>'+
  '<small>'+esc(hours)+' · 국제전화 요금이 들 수 있어요.</small>'+
  '<p>'+readable('앱 무료 통화 · 고객센터 → 전화 문의 → 인터넷 전화')+'</p></article>'+
  '<article class="howto">'+start(3,'공항 안내소에 요청','이용법')+

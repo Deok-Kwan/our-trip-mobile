@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f1f6fa">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="우리 여행">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>우리 여행 · 홈 화면에 설치</title>
+<link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="apple.png">
+<link rel="icon" href="icon192.png">
+<script src="launch.js"></script>
+<script src="install.js"></script>
+<link rel="stylesheet" href="install.css">
+</head>
+<body>
+<main>
+ <header>
+  <div class="stamp"><img src="icon192.png" width="54" height="54" alt=""><div><strong>우리 여행</strong><span>가족 여행 일정</span></div></div>
+  <h1>홈 화면에 설치하기</h1>
+  <p>아이콘 하나로 여행 일정을 열어요.</p>
+ </header>
+ <noscript>설치 링크를 사용하려면 브라우저의 자바스크립트를 켜세요.</noscript>
+ <aside id="embedded" hidden>
+  <b id="external-heading">기본 브라우저로 열어 주세요</b>
+  <p id="external-help"></p>
+  <button type="button" data-copy class="main-btn">설치 링크 복사</button>
+ </aside>
+ <div class="layout">
+  <section class="instructions" aria-label="기종별 설치 방법">
+   <div class="device" role="group" aria-label="휴대폰 종류">
+    <button type="button" data-device="ios" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M10 5h4m-4 14h4"/></svg>아이폰</button>
+    <button type="button" data-device="android" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 5h.01M10 19h4"/></svg>갤럭시</button>
+   </div>
+   <section id="ios">
+    <h2>Safari에서 추가하기</h2>
+    <ol>
+     <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V2m-4 4 4-4 4 4M8 9H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V10a1 1 0 0 0-1-1h-3"/></svg></span><div><b>공유 버튼 누르기</b><p>주소창 옆의 공유 또는 더보기(···)에서 공유를 선택하세요.</p></div></li>
+     <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7 12h10m-5-5v10"/></svg></span><div><b>홈 화면에 추가</b><p>목록을 아래로 내려 선택하세요.</p></div></li>
+     <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="6" fill="currentColor"/><circle cx="16" cy="12" r="4.5" fill="white" stroke="none"/></svg></span><div><b>오른쪽 위 ‘추가’ 누르기</b><p>‘웹 앱으로 열기’가 보이면 켜 주세요.</p></div></li>
+    </ol>
+   </section>
+   <section id="android" hidden>
+    <h2>Chrome에서 설치하기</h2>
+    <button type="button" id="prompt" class="main-btn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span>앱 설치하기</span></button>
+    <p id="alternative" hidden>또는 Chrome 메뉴에서 설치하세요.</p>
+    <ol>
+     <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="3.5" d="M12 5h.01M12 12h.01M12 19h.01"/></svg></span><div><b>오른쪽 위 더보기(⋮) 누르기</b><p>이 링크를 Chrome에서 열어 주세요.</p></div></li>
+     <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16V4h16v6M4 12h7m-3-4v8M3 20h9m5-7v8m-4-4 4 4 4-4"/></svg></span><div><b>설치 및 바로가기 만들기</b><p>버전에 따라 ‘홈 화면에 추가’ 또는 ‘앱 설치’로 표시돼요.</p></div></li>
+     <li><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 6-6"/></svg></span><div><b>‘설치’로 확인하기</b><p>앱 목록에서 ‘우리 여행’을 열어 주세요.</p></div></li>
+    </ol>
+   </section>
+   <p id="done" role="status" hidden></p>
+   <a id="open" class="open" href="./"><span>바로 일정 보기</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a>
+   <details>
+    <summary>설치나 연결이 안 될 때</summary>
+    <p id="tip"></p>
+    <p>앱에서 연결 화면이 뜨면 가족이 보낸 설치 링크를 복사해 붙여넣고 ‘연결하기’를 누르세요. 이미 설치했다면 앱의 ‘＋ 추가’를 누르고 새 가족 링크를 붙여넣으세요. 처음에는 인터넷이 필요해요.</p>
+   </details>
+  </section>
+  <section class="share" aria-labelledby="send">
+   <h2 id="send">가족에게 설치 링크 보내기</h2>
+   <div id="scan" hidden><canvas role="img" aria-label="가족용 설치 QR 코드"></canvas><p>휴대폰 카메라로 QR 코드를 스캔하세요.</p></div>
+   <div class="actions">
+    <button type="button" data-copy><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M5 16H4q-1 0-1-1V5q0-2 2-2h10q1 0 1 1v1"/></svg>링크 복사</button>
+    <button type="button" id="share" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 10 6-4m-6 8 6 4"/></svg>공유하기</button>
+   </div>
+   <p id="private">예약 정보와 가족의 찜을 볼 수 있어요. 가족끼리만 공유하세요.</p>
+  </section>
+ </div>
+ <div id="copy-help" hidden><label for="copy-value">주소를 길게 눌러 복사하세요.</label><input readonly id="copy-value"></div>
+ <div id="message" role="status"></div>
+</main>
+</body>
+</html>
