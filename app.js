@@ -248,12 +248,37 @@ function placeCard(r){
  Object.values(r).filter(c=>c.col>='H'&&media(c)).map(c=>field(c)).join('')+
  Object.values(r).filter(c=>(c.col>='H'||c.col==='D')&&!media(c)).map(c=>'<div class="pair"><small>'+esc(V(t?.rows[4],c.col))+'</small><div>'+field(c)+'</div></div>').join('')+'</article>'
 }
+// A fresh app session always starts with the full single-column cards.
+let exploreColumns=1
+function exploreHeading(count){
+ const choices=[1,2,3].map(n=>'<button type="button" data-a="columns:'+n+'" aria-pressed="'+(exploreColumns===n)+'" aria-label="'+n+'열 보기"><span aria-hidden="true" class="layout-icon">'+'<i></i>'.repeat(n*n)+'</span>'+n+'열</button>').join('')
+ return '<div class="title explore-heading"><h2>둘러보기</h2><small aria-live="polite">'+count+'곳</small><div class="layouts" role="group" aria-label="카드 배열">'+choices+'</div></div>'
+}
+function gridPlace(t,r){
+ const cells=Object.values(r),n=cells[0].n
+ const photo=cells.find(c=>c.photo||c.img||/\.(?:jpe?g|webp|png|avif|gif)(?:[?#]|$)/i.test(c.link))
+ const url=photo&&(photoSource(photo)||photo.img||photo.link)
+ const name=V(r,'G')||'이름 미등록',region=V(r,'E'),category=V(r,'F')
+ const dayLabel=md(V(r,'A'))||V(r,'A')
+ const video=cells.some(c=>/youtu\.be\/|youtube(?:-nocookie)?\.com\/|\.(?:mp4|m4v|webm|mov)(?:[?#]|$)/i.test(c.link))
+ const tags=[region,category].filter(Boolean).join(' · ')
+ const thumb='<span class="tile-cover">'+icon('pin')+(url?'<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="'+esc(url)+'" alt="">':'')+
+ (dayLabel?'<span class="tile-date">'+esc(dayLabel)+'</span>':'')+(r.C?.checked?'<span class="tile-star">♥</span>':'')+
+ (video?'<span class="tile-video" aria-hidden="true">▶</span>':'')+'</span>'
+ return '<button type="button" class="tile inline-photo" data-tab="'+esc(t.name)+'" data-ref="'+esc(photo?.ref)+'" data-a="spot:'+n+'" aria-haspopup="dialog" aria-label="'+esc([name,dayLabel,tags,r.C?.checked?'찜':'',video?'영상 있음':'','상세 보기'].filter(Boolean).join(', '))+'">'+thumb+
+ '<span class="tile-label"><small>'+esc(tags)+'</small><strong>'+esc(name)+'</strong></span></button>'
+}
+function placeList(t,list){
+ if(!list.length)return ''
+ if(exploreColumns===1)return list.map(placeCard).join('')
+ return '<div class="place-grid cols-'+exploreColumns+'">'+list.map(r=>gridPlace(t,r)).join('')+'</div>'
+}
 function explore(){
  const t=tab(sub?'식당':'행사·가볼 곳'),a=places(sub),areas=[...new Set(a.map(r=>V(r,'E')).filter(Boolean))]
  if(!t)return allTabs()
  const list=a.filter(r=>(!filter||V(r,'E')===filter)&&(!star||r.C?.checked))
- return title('둘러보기',list.length+'곳')+menu(['행사 · 가볼 곳','식당'],sub,'sub')+'<div class="chips">'+btn('star','♥ 찜',star?'chosen':'')+['',...areas].map(v=>btn('area:'+v,esc(v||'전체'),filter===v?'chosen':'')).join('')+'</div>'+
- (list.map(placeCard).join('')||'<article><h3>'+(a.length?'조건에 맞는 장소가 없어요':'아직 등록한 곳이 없어요')+'</h3><p>공유 시트의 '+esc(t.name)+' 탭에 추가하면 다음 동기화 때 표시됩니다.</p>'+anchor(orig(),'공유 시트 열기 ↗')+'</article>')+rawButton(t)
+ return exploreHeading(list.length)+menu(['행사 · 가볼 곳','식당'],sub,'sub')+'<div class="chips">'+btn('star','♥ 찜',star?'chosen':'')+['',...areas].map(v=>btn('area:'+v,esc(v||'전체'),filter===v?'chosen':'')).join('')+'</div>'+
+ (placeList(t,list)||'<article><h3>'+(a.length?'조건에 맞는 장소가 없어요':'아직 등록한 곳이 없어요')+'</h3><p>공유 시트의 '+esc(t.name)+' 탭에 추가하면 다음 동기화 때 표시됩니다.</p>'+anchor(orig(),'공유 시트 열기 ↗')+'</article>')+rawButton(t)
 }
 function wxSymbol(code,night=false){
  const t=weather(),row=t?.nums.find(n=>t.rows[n].K?.num===code)
@@ -391,6 +416,27 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('button[data-a]')
  if(!b)return
  const [a,...rest]=b.dataset.a.split(':'),v=rest.join(':')
+ if(a==='columns'&&[1,2,3].includes(+v)){
+  if(exploreColumns===+v)return
+  exploreColumns=+v
+  render(false)
+  if(!e.detail)main.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true})
+  return
+ }
+ if(a==='spot'){
+  const r=tab(sub?'식당':'행사·가볼 곳')?.rows[+v]
+  if(r)return popup(sub?'식당 상세':'장소 상세',placeCard(r))
+  return
+ }
+ if(a==='image'&&modal.querySelector('.place')){
+  const zoom=document.createElement('dialog')
+  zoom.innerHTML='<div class="title"><h2>사진 확대</h2><button class="circle" aria-label="확대 닫기">'+icon('close')+'</button></div><img class="zoom" alt="확대 사진" src="'+esc(v)+'">'
+  document.body.append(zoom)
+  zoom.querySelector('button').onclick=()=>zoom.close()
+  zoom.onclose=()=>zoom.remove()
+  zoom.showModal()
+  return
+ }
  if(a==='forecast')return forecastDetail(forecast()[+v])
  if(a==='jump')return document.getElementById(v)?.scrollIntoView({behavior:'smooth',block:'start'})
  if(a==='overview'){const mini=$('.wxgrid').classList.toggle('mini');b.textContent=mini?'크게 보기':'한눈에 보기';set('mini',mini?'1':'0');return}
@@ -406,7 +452,7 @@ document.addEventListener('click',async e=>{
  if(a==='clear'){
   epoch++;busy=false;set('id','')
   try{await storage('delete')}catch{if(saved)return popup('삭제 실패','브라우저 설정에서 사이트 데이터를 삭제하세요.')}
-  set('id','');id=null;sheetImages.clear();dispose(tabs);tabs=[];signature='';failed=saved=false;page='plan';history.replaceState(null,'',location.href.split('#')[0])
+  set('id','');id=null;sheetImages.clear();dispose(tabs);tabs=[];signature='';failed=saved=false;exploreColumns=1;page='plan';history.replaceState(null,'',location.href.split('#')[0])
  }
  if(a==='connect'){
  const next=idFrom($('#url').value)
