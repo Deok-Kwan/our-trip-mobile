@@ -35,7 +35,7 @@ function staffPhrase(data){
  const [n,col,jcol,step]=data.split(','),r=tab('렌터카 수령').rows
  const jp=V(r[Number(n)+Number(step)],jcol)
  if(!jp)return toast('시트에서 일본어 문구를 확인해 주세요.')
- popup('직원에게 보여주기','<div class="staff"><small>日本語</small><div lang="ja">'+esc(jp)+'</div><p>'+esc(V(r[n],col))+'</p></div>'+btn('copy:'+jp,icon('copy')+'일본어 복사','primary'))
+ popup('직원에게 보여주기','<div class="staff"><small>日本語</small><div lang="ja">'+readable(jp)+'</div><p>'+esc(V(r[n],col))+'</p></div>'+btn('copy:'+jp,icon('copy')+'일본어 복사','primary'))
 }
 function compactContact(t){
  const {branch}=contactInfo(t)
@@ -55,7 +55,7 @@ function rideList(titleText,items,type,extra=''){
  const rows=items.filter(x=>x[1]).map(([symbol,label,hint,more,source],i)=>{
   const token=markKey([type,i,label,hint,more,source].join('|')),on=!!done[token]
   if(on)total++
-  return '<div class="task-row"><label><span class="task-symbol">'+rideIcon(symbol)+'</span><span><strong>'+esc(label)+'</strong>'+(hint?'<small>'+esc(hint)+'</small>':'')+'</span><input type="checkbox" data-task="'+token+'" '+(on?'checked':'')+'><i>'+rideIcon('check')+'</i></label>'+(more?'<details><summary aria-label="'+esc(label)+' 자세히">자세히 '+icon('arrow')+'</summary><p>'+esc(more)+'</p></details>':'')+'</div>'
+  return '<div class="task-row"><label><span class="task-symbol">'+rideIcon(symbol)+'</span><span><strong>'+esc(label)+'</strong>'+(hint?'<small>'+readable(hint)+'</small>':'')+'</span><input type="checkbox" data-task="'+token+'" '+(on?'checked':'')+'><i>'+rideIcon('check')+'</i></label>'+(more?'<details><summary aria-label="'+esc(label)+' 자세히">자세히 '+icon('arrow')+'</summary><p>'+esc(more)+'</p></details>':'')+'</div>'
  })
  return '<article class="ride-check"><div class="check-heading"><h3>'+esc(titleText)+'</h3><strong aria-live="polite">'+total+' / '+rows.length+'</strong></div><progress aria-label="'+esc(titleText)+' 진행률" value="'+total+'" max="'+(rows.length||1)+'"></progress>'+rows.join('')+extra+'<small class="device-only">체크 상태는 이 기기에만 저장됩니다.</small></article>'
 }
@@ -112,7 +112,7 @@ function ridePacking(t){
 function delayGuide(i){
  const r=tab('렌터카 수령').rows,ko=V(r[81],'A')
  if(i===1)return popup('한국어 채팅 안내','<div class="help-body"><article><h3>보낼 문구</h3>'+
-  (ko?'<div class="scriptbox">'+esc(ko)+'</div>'+btn('copy:'+ko,icon('copy')+'문구 복사','primary'):'')+rideLines(r,86,87,'A')+
+  (ko?'<div class="scriptbox">'+readable(ko)+'</div>'+btn('copy:'+ko,icon('copy')+'문구 복사','primary'):'')+rideLines(r,86,87,'A')+
   '</article><article><h3>채팅 연결 방법</h3>'+rideLines(r,74,80,'ACD')+'</article></div>')
  if(i===2)return popup('전화 문의 안내','<article>'+rideLines(r,88,92,'AC')+'</article><article><h3>지연 시 예약 유지 조건</h3>'+rideLines(r,62,63,'A')+'</article>')
  popup('공항 안내소에서','<article>'+rideLines(r,93,93,'A')+rideLines(r,98,100,'AD')+'</article><article>'+rideLines(r,72,73,'A')+'</article>')
@@ -128,7 +128,7 @@ function rideDelay(t){
  '<article class="howto">'+start(2,'답이 없으면 전화','통화 안내')+
  '<a class="ride-sub direct" href="tel:'+korean.replace(/-/g,'')+'">'+icon('phone')+'한국어 상담 · '+esc(korean)+'</a>'+
  '<small>'+esc(hours)+' · 국제전화 요금이 들 수 있어요.</small>'+
- '<p>앱 무료 통화 · 고객센터 → 전화 문의 → 인터넷 전화</p></article>'+
+ '<p>'+readable('앱 무료 통화 · 고객센터 → 전화 문의 → 인터넷 전화')+'</p></article>'+
  '<article class="howto">'+start(3,'공항 안내소에 요청','이용법')+
  (jp?btn('phrase:98,A,A,-4',rideIcon('language')+'일본어 크게 보여주기','ride-main direct'):'')+
  '<p>연결이 안 되면 직원에게 바우처도 함께 보여주세요.</p></article>'+
