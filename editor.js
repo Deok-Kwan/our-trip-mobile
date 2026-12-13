@@ -27,10 +27,9 @@ const familyEditor=(()=>{
  let active,dialog
  const valid=c=>!!c&&c===active&&c.book===id
  const scope=()=>active?.token&&!active.denied
- const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
  const additions=createPlaceSaves({current:()=>active,valid,scope,post,fresh,messages,linkPrompt,placeForm})
  function detach(erase=true){
-  if(active){active.ctrl?.abort();clearTimeout(active.retry);additions.detach(active,erase)}
+  if(active){active.ctrl?.abort();clearTimeout(active.retry);additions.detach(active,erase);if(erase)for(const k of planKeys(active))try{localStorage.removeItem(k)}catch{}}
   active=null
   if(dialog?.open)dialog.close()
  }
@@ -42,7 +41,9 @@ const familyEditor=(()=>{
   }
   detach(false)
   active={book,token,seen,checking:false,last:0}
+  active.plans=planKeys(active).map(k=>restorePlan(active,k.slice(planPrefix(active).length))).filter(Boolean)
   additions.attach(active)
+  resumePlan()
   if(token&&!seen)watch()
  }
  async function post(book,token,data,checking){
@@ -189,79 +190,145 @@ const familyEditor=(()=>{
   })
   return item?{row:item.D.n,day:index}:null
  }
- function reveal(item){
-  page='plan';day=item.day
-  render()
-  const target=main.querySelector('[data-row="'+item.row+'"]')
-  if(!target)return
-  target.classList.add('just-saved')
-  target.scrollIntoView({block:target.getBoundingClientRect().height>innerHeight*.55?'start':'center'})
-  setTimeout(()=>target.classList.remove('just-saved'),3600)
- }
- function retryRefresh(c,attempt=0){
-  clearTimeout(c.retry)
-  c.retry=setTimeout(async()=>{
-   if(!valid(c))return
-   if(!document.hidden&&navigator.onLine&&!c.writing)await fresh(c,true)
-   if(valid(c)&&attempt<2)retryRefresh(c,attempt+1)
-  },[4000,12000,30000][attempt])
- }
- async function refreshSavedPlan(c,p,seq,view){
-  const current=()=>valid(c)&&c.planSaveSeq===seq
+
+ // Temporary cards are private to this device. Only the service can confirm a save.
+ const planPrefix=c=>tripLink.key+'plan-save-v1-'+c.book+'-'
+ const planKeys=c=>{try{return Object.keys(localStorage).filter(k=>k.startsWith(planPrefix(c)))}catch{return []}}
+ const planValues=['kind','start','end','title','place','memo']
+ const planValue=v=>v&&planValues.every(k=>typeof v[k]==='string')
+ const planDay=d=>d&&typeof d.day==='string'&&typeof d.date==='string'
+ function restorePlan(c,op){
   try{
-   await fresh(c,true)
-   if(!current())return
-   let item=match(p)
-   if(!item&&!failed){
-    await wait(1000)
-    if(!current()||c.writing)return
-    await fresh(c,true)
-    if(!current())return
-    item=match(p)
-   }
-   if(!item){if(!c.writing)retryRefresh(c);return}
-   // Leave another tab, day, or editor in place if the user has already moved on.
-   if(!c.writing&&!dialog?.open&&page===view.page&&day===view.day)reveal(item)
-  }catch{if(current()&&!c.writing)retryRefresh(c)}
+   const j=JSON.parse(localStorage.getItem(planPrefix(c)+op)),p=j?.p
+   if(j?.op!==op||!/^[\w-]{24}$/.test(op)||!p||!planValue(p.value)||!planDay(p.day)||
+      !['add','edit'].includes(p.action)||(p.action==='edit'&&(!Number.isInteger(p.row)||!planValue(p.before)||!planDay(p.from))))return null
+   if(j.state==='saved'||j.state==='error')return j
+   return {...j,state:'error',reason:'interrupted'}
+  }catch{return null}
  }
- async function savePlan(ui,p,op){
+ function keepPlan(c,j){
+  try{localStorage.setItem(planPrefix(c)+j.op,JSON.stringify(j));return true}catch{return false}
+ }
+ function removePlan(c,j){
+  try{localStorage.removeItem(planPrefix(c)+j.op)}catch{}
+  c.plans=c.plans.filter(x=>x!==j)
+ }
+ const paintPlan=()=>{if(page==='plan')render()}
+ const retryable=new Set(['interrupted','network','service','offline','busy','denied'])
+ const uncertain=new Set(['interrupted','network','service'])
+ function planCards(){
+  if(!valid(active))return ''
+  return active.plans.map(({p,op,state,reason})=>{
+   const err=state==='error',done=state==='saved'
+   const heading=err?(uncertain.has(reason)?'저장 확인 필요':'저장 실패'):done?'저장 완료':'저장 중'
+   const why=reason==='interrupted'?'저장 응답을 받기 전에 앱이 닫혔어요.':reason==='conflict'?
+    '가족이 먼저 일정을 변경했어요. 최신 일정에 다시 수정하기 전에 아래 입력 내용을 확인하세요.':
+    reason==='offline'?'인터넷에 연결한 뒤 다시 시도하세요.':messages[reason]||messages.service
+   const control=(action,label,cls)=>btn('plan-'+action+':'+op,esc(label),'save-'+cls)
+   const body=err?'<p class="save-reason">'+esc(why)+'</p><div class="save-buttons">'+
+    (retryable.has(reason)?control('retry',scope()?'다시 시도':'다시 연결','retry'):'')+
+    control('draft','입력 내용 보기','edit')+control('dismiss','임시 카드 삭제','discard')+'</div>':done?
+    '<p class="save-reason">공유 시트에 저장됐어요. 목록을 갱신하고 있어요.</p><div class="save-buttons">'+
+    control('refresh','목록 새로고침','refresh')+control('dismiss','상태 닫기','discard')+'</div>':''
+   const v=p.value
+   return '<article class="place place-save plan-save" data-plan-op="'+op+'" data-state="'+state+'" tabindex="-1">'+
+    '<div class="place-top"><div class="save-title"><small>'+esc([p.day.day,[v.start,v.end].filter(Boolean).join('~'),v.kind].filter(Boolean).join(' · '))+
+    '</small><h3>'+esc(v.title)+'</h3></div><span class="save-state" role="status">'+
+    icon(done?'check':err?'clock':'sync')+'<span>'+heading+'</span></span></div>'+body+'</article>'
+  }).join('')
+ }
+ function reconcilePlan(){
   const c=active
-  const {d,progress,warn}=ui
-  if(!valid(c)||c.writing)return
-  if(!navigator.onLine)return warn(messages.offline)
+  if(!valid(c))return false
+  const done=c.plans.filter(j=>j.state==='saved'&&match(j.p))
+  for(const j of done)removePlan(c,j)
+  return !!done.length
+ }
+ function refreshPlans(c,attempt=0){
+  clearTimeout(c.retry)
+  if(!valid(c)||!c.plans.some(j=>j.state==='saved'))return
+  c.retry=setTimeout(async()=>{
+   if(!valid(c)||document.hidden||!navigator.onLine)return
+   try{await fresh(c,true)}catch{}
+   if(!valid(c))return
+   if(reconcilePlan())paintPlan()
+   if(attempt<3)refreshPlans(c,attempt+1)
+  },[180,1800,6000,18000][attempt])
+ }
+ function resumePlan(){
+  if(valid(active)&&navigator.onLine&&!document.hidden)refreshPlans(active)
+ }
+ document.addEventListener('visibilitychange',resumePlan)
+ window.addEventListener('online',resumePlan)
+ async function sendPlan(c,j){
+  if(!valid(c)||c.writing||!c.plans.includes(j))return
   c.writing=true
-  progress('공유 시트에 저장 중')
-  let confirmed=false
+  j.state='sending';delete j.reason
+  const stored=keepPlan(c,j)
+  paintPlan()
+  if(!stored)toast('기기에 임시 저장할 수 없어요. 저장이 끝날 때까지 앱을 열어 두세요.')
   try{
-   // Never compete with this phone's current place write for the script lock.
    if(c.placeWrite)await c.placeWrite.catch(()=>{})
    if(!valid(c))return
-   const r=await post(c.book,c.token,{...p,op,commit:true})
+   if(!scope())throw Error('denied')
+   const r=await post(c.book,c.token,{...j.p,op:j.op,commit:true})
    if(!valid(c))return
    if(r.preview||!Number.isInteger(r.row)||r.row<5||r.zone!=='plan')throw Error('service')
-   confirmed=true
-   const seq=c.planSaveSeq=(c.planSaveSeq||0)+1
-   const view={page,day}
-   // A successful sheet write does not have to wait for the workbook download.
-   d.close()
-   toast(p.action==='edit'?'일정 변경을 공유 시트에 저장했어요':'일정을 공유 시트에 추가했어요')
-   void refreshSavedPlan(c,p,seq,view)
+   j.state='saved'
+   keepPlan(c,j)
+   toast(j.p.action==='edit'?'일정 변경을 공유 시트에 저장했어요':'일정을 공유 시트에 추가했어요')
+   refreshPlans(c)
   }catch(err){
    if(!valid(c))return
-   progress()
-   if(confirmed){d.close();retryRefresh(c);toast('저장 완료 · 목록을 다시 불러올게요.');return}
-   const reason=err.message
-   if(reason==='conflict'||reason==='duplicate'){
-    warn(messages[reason],'',async()=>{
-     progress('최신 내용 확인 중')
-     if(await fresh(c,true)){d.close();toast('최신 내용을 불러왔어요')}
-     else{progress();warn('연결 후 다시 확인하세요.')}
-    },'최신 목록 보기')
-   }else if(reason==='denied'){
-    c.denied=true
-    warn(messages.denied,'',()=>{d.close();linkPrompt()},'가족 링크 다시 연결')
-   }else warn(messages[reason]||messages.network)
-  }finally{c.writing=false;additions.sendNext(c)}
+   j.reason=Object.prototype.hasOwnProperty.call(messages,err.message)?err.message:'network'
+   if(j.reason==='denied')c.denied=true
+   j.state='error'
+   keepPlan(c,j)
+   if(page!=='plan')toast('일정 탭에서 저장 상태를 확인해 주세요.')
+  }finally{
+   c.writing=false
+   if(valid(c)){paintPlan();additions.sendNext(c)}
+  }
+ }
+ function savePlan(ui,p,op){
+  const c=active
+  if(!valid(c)||!ui.d.open)return
+  if(!navigator.onLine)return ui.warn(messages.offline)
+  if(c.writing||c.plans.some(j=>j.state==='error'||
+    (j.state==='saved'&&p.action==='edit'&&j.p.action==='edit'&&j.p.row===p.row)))
+   return ui.warn('일정 목록에서 이전 저장 상태를 먼저 확인해 주세요.')
+  const j={op,p,state:'sending'}
+  c.plans.unshift(j)
+  ui.d.close()
+  void sendPlan(c,j)
+  const card=main.querySelector('[data-plan-op="'+op+'"]')
+  card?.focus({preventScroll:true})
+  if(card){const box=card.getBoundingClientRect();if(box.top<0||box.bottom>innerHeight)card.scrollIntoView({block:'center'})}
+ }
+ function planAction(a,op){
+  const c=active
+  if(!valid(c))return
+  const j=c.plans.find(j=>j.op===op)
+  if(!j||j.state==='sending')return
+  if(a==='plan-dismiss'){
+   removePlan(c,j);paintPlan();return
+  }
+  if(a==='plan-refresh'){
+   if(!navigator.onLine)return toast('인터넷에 연결한 뒤 다시 시도하세요.')
+   refreshPlans(c);return
+  }
+  if(j.state!=='error')return
+  if(a==='plan-draft'){
+   const v=j.p.value
+   return popup('저장하려던 일정',
+    '<article><b>'+esc(v.title)+'</b><p>'+esc([j.p.day.day,v.kind,v.start,v.end].filter(Boolean).join(' · '))+
+    '</p><p>'+esc(v.place)+'</p><p>'+esc(v.memo).replace(/\n/g,'<br>')+'</p></article>'+
+    btn('copy:'+[v.title,j.p.day.day,v.kind,v.start,v.end,v.place,v.memo].filter(Boolean).join('\n'),'입력 내용 복사','wide'))
+  }
+  if(a!=='plan-retry'||!retryable.has(j.reason)||c.writing)return
+  if(!navigator.onLine)return toast('인터넷에 연결한 뒤 다시 시도하세요.')
+  if(!scope())return linkPrompt(()=>{paintPlan();toast('일정 카드에서 다시 시도해 주세요.')})
+  void sendPlan(c,j)
  }
  function placeForm(previous){
   const draft=previous?.p
@@ -351,5 +418,5 @@ const familyEditor=(()=>{
    '<p>'+(active.unreachable?'연결을 다시 확인하고 있어요. ':'')+'앱을 보는 동안 약 12초마다 일정·장소·식당의 변경을 확인합니다. 나머지 탭은 5분마다 갱신해요.</p>':
    '<p>원본 시트는 5분마다 갱신합니다. 앱에서 일정을 수정하고 장소를 추가하려면 새 가족 링크를 연결하세요.</p>'+btn('join-editor',icon('person')+'가족 편집 연결','wide')
  }
- return {attach,detach,open,settings,watch,additions,get editing(){return !!dialog?.open||!!active?.placeWrite},get enabled(){return !!scope()}}
+ return {attach,detach,open,settings,watch,additions,planCards,planAction,reconcilePlan,get editing(){return !!dialog?.open||!!active?.placeWrite||!!active?.writing},get enabled(){return !!scope()}}
 })()
