@@ -350,3 +350,8 @@ dialog .place{margin-top:0;padding:13px}
 .scriptbox{padding:13px;border-radius:12px;background:#eaf3ff;white-space:pre-line;line-height:1.65;user-select:text}
 .scriptbox:lang(ja){font-size:var(--f19);word-break:normal;line-height:1.68}
 @media(max-width:365px){.assist-head,.assist-actions{padding-inline:10px}.assist-head{gap:4px}.assist-head h3{font-size:var(--f14)}.assist-head svg{width:17px}.assist-actions>*{font-size:var(--f12)}.hotline{margin-inline:10px;font-size:var(--f13);gap:4px}.assist .cost,.assist p{padding-inline:10px}}
+.inline-photo.recovering img{visibility:hidden}
+figure.inline-photo.recovering .photo{position:relative;min-height:130px;background:var(--soft);border-radius:12px}
+figure.inline-photo.recovering .photo::after{content:"사진 불러오는 중";position:absolute;inset:0;display:grid;place-items:center;padding:10px;color:var(--muted);font-size:var(--f14)}
+.gallery .inline-photo:is(.recovering,.no-picture)::before{content:"";display:block;height:clamp(66px,18vw,120px);flex:none;background:var(--soft) url(icon192.png) center/34px auto no-repeat}
+.gallery .inline-photo.recovering img{position:absolute;width:1px;height:1px}

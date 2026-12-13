@@ -52,6 +52,17 @@ function photoSource(c){
  const row=tabs.find(t=>t.cells[c.ref]===c)?.rows[c.n]
  return /&team.*mark\s+on\s+you/i.test(V(row,'G'))?tourPoster:c.photo
 }
+// Secondary image URLs are kept only while the corresponding sheet cell is alive.
+const recoveredPhotos=new WeakMap()
+const venueImage='https://takimotokan.co.jp/wp-content/uploads/2024/09/大金棒-2560×1477-1024x591.jpg'
+const venueUrl=new URL(venueImage).href
+const venueCaption='어린이 행사 장소 · 료칸 공식 시설 사진'
+function venueAlternative(c,t){
+ // Match only the unavailable catalog image and its official event page.
+ if(!c?.photo?.includes('/1716372068/')||!c.photo.endsWith('-52.JPEG'))return ''
+ return t?.rows[c.n]?.M?.link==='https://takimotokan.co.jp/ja/news/eventschedule/'?venueUrl:''
+}
+const displayPhoto=c=>recoveredPhotos.get(c)||photoSource(c)||c?.img||c?.link
 function media(c){
  const url=photoSource(c)||c.link
  if(!/^https:\/\//i.test(url))return ''
@@ -68,8 +79,9 @@ function media(c){
  }
  if(/\.(mp4|webm|m4v|mov)$/i.test(u.pathname))return '<video controls playsinline preload="metadata" src="'+esc(url)+'"></video>'
  if(c.photo||/\.(jpe?g|png|gif|webp|avif)$/i.test(u.pathname)){
-  const caption=url===tourPoster?'공식 투어 포스터':label.replace(/크게 보기/g,'').trim()
-  return '<figure class="inline-photo" data-tab="'+esc(c.photo?tabs.find(t=>t.cells[c.ref]===c)?.name:'')+'" data-ref="'+esc(c.ref)+'">'+(caption?'<figcaption>'+caption+'</figcaption>':'')+btn('image:'+url,'<img loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="'+(caption||'장소 사진')+'" src="'+esc(url)+'">','photo')+'<small hidden>'+icon('pin')+' 원본 사진을 표시할 수 없어요.</small></figure>'
+  const src=displayPhoto(c)
+  const caption=src===venueUrl?venueCaption:url===tourPoster?'공식 투어 포스터':label.replace(/크게 보기/g,'').trim()
+  return '<figure class="inline-photo" data-tab="'+esc(c.photo?tabs.find(t=>t.cells[c.ref]===c)?.name:'')+'" data-ref="'+esc(c.ref)+'">'+(caption?'<figcaption>'+caption+'</figcaption>':'')+btn('image:'+src,'<img loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="'+(caption||'장소 사진')+'" src="'+esc(src)+'">','photo')+'<small hidden>'+icon('pin')+' 원본 사진을 표시할 수 없어요.</small></figure>'
  }
  return ''
 }
@@ -77,9 +89,12 @@ const sheetImages=new Map()
 async function renderedPhotos(name){
  const root=orig().replace('/edit','/htmlview')
  const read=async url=>{
-  const r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer'})
-  if(!r.ok)throw Error('sheet image')
-  return r.text()
+  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),20000)
+  try{
+   const r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:ctrl.signal})
+   if(!r.ok)throw Error('sheet image')
+   return await r.text()
+  }finally{clearTimeout(timer)}
  }
  const list=await read(root)
  const match=Array.from(list.matchAll(/items\.push\(\{name:\s*"([^"]+)",\s*pageUrl:[^}]+?gid:\s*"(\d+)"/g)).find(x=>x[1]===name)
@@ -100,24 +115,68 @@ async function renderedPhotos(name){
  }
  return map
 }
+document.addEventListener('load',e=>{
+ const image=e.target
+ if(!image.dataset?.fallback&&!image.dataset?.venue)return
+ const f=image.closest?.('.inline-photo')
+ if(!f)return
+ f.classList.remove('recovering')
+ if(f.matches('figure'))f.querySelector('.photo').disabled=false
+ const cell=tab(f.dataset.tab)?.cells[f.dataset.ref]
+ if(image.src===venueUrl&&cell&&venueAlternative(cell,tab(f.dataset.tab))){
+  recoveredPhotos.set(cell,venueUrl)
+  if(f.matches('figure')){
+   const cap=f.querySelector('figcaption')||document.createElement('figcaption')
+   cap.textContent=venueCaption;f.prepend(cap);image.alt=venueCaption
+  }
+ }else if(cell&&/^https:\/\/[a-z0-9.-]+\.googleusercontent\.com\//i.test(image.src))recoveredPhotos.set(cell,image.src)
+},true)
 document.addEventListener('error',async e=>{
  const f=e.target.closest?.('.inline-photo')
  if(!f)return
  const image=e.target,button=f.querySelector('.photo')||f
- if(f.dataset.tab&&!image.dataset.fallback){
+ const name=f.dataset.tab,cell=tab(name)?.cells[f.dataset.ref]
+ if(cell&&cell.photo&&!image.dataset.fallback){
+  f.classList.add('recovering')
+  if(button!==f)button.disabled=true
+  const alternative=venueAlternative(cell,tab(name))
+  if(alternative&&alternative!==image.src&&!image.dataset.venue){
+   image.dataset.venue='true';image.loading='eager'
+   if(button!==f)button.dataset.a='image:'+alternative
+   image.src=alternative
+   return
+  }
   image.dataset.fallback='true'
-  const name=f.dataset.tab
-  if(!sheetImages.has(name))sheetImages.set(name,renderedPhotos(name).catch(()=>({})))
+  if(recoveredPhotos.get(cell)===image.src){
+   recoveredPhotos.delete(cell);sheetImages.delete(name)
+  }
+  if(!sheetImages.has(name)){
+   const request=renderedPhotos(name).catch(()=>{
+    if(sheetImages.get(name)===request)sheetImages.delete(name)
+    return {}
+   })
+   sheetImages.set(name,request)
+  }
   const src=(await sheetImages.get(name))[f.dataset.ref]
-  if(src&&f.isConnected){image.src=src;if(button!==f)button.dataset.a='image:'+src;return}
+  if(!f.isConnected||tab(name)?.cells[f.dataset.ref]!==cell)return
+  if(src&&src!==image.src){
+   image.loading='eager'
+   if(button!==f)button.dataset.a='image:'+src
+   image.src=src
+   return
+  }
  }
- if(button===f){image.hidden=true;return}
+ f.classList.remove('recovering')
+ if(button===f){image.hidden=true;f.classList.add('no-picture');return}
  button.hidden=true;f.querySelector('small').hidden=false
 },true)
 function field(c,copy=false,raw=false){
  if(!c)return ''
  const embedded=media(c)
  if(photoSource(c)===tourPoster)return embedded+'<small class="note">'+anchor('https://www.andteam-official.jp/news/d6fe308a947f','출처 · &amp;TEAM 공식 공연 공지 ↗')+'</small>'+(raw&&c.note?'<small>원본 메모 · '+esc(c.note)+'</small>':'')
+ // A picture's cell note can belong to the previous item after the sheet is reordered.
+ // Keep the original note searchable in the full view without presenting it as a caption.
+ if(c.photo&&embedded)return embedded+(raw&&c.note?'<small class="note">원본 메모 · '+esc(c.note)+'</small>':'')
  if(embedded)return embedded+(c.note?'<small class="note">'+esc(c.note)+'</small>':'')
  let body=readable(c.v)
  if(c.checked!==undefined)body=(c.checked?'☑ ':'☐ ')+body
@@ -165,7 +224,7 @@ function lodging(r){
 function gallery(rows){
  const photos=rows.filter(r=>r.H?.photo||r.H?.img)
  if(!photos.length)return ''
- return '<div class="gallery">'+photos.map(r=>'<button type="button" data-a="jump:spot'+r.H.n+'" class="inline-photo" data-tab="'+esc(tab('행사·가볼 곳')?.name)+'" data-ref="'+r.H.ref+'"><img loading="lazy" referrerpolicy="no-referrer" alt="" src="'+esc(photoSource(r.H)||r.H.img)+'"><span><b>'+readable(V(r,'G'))+'</b></span></button>').join('')+'</div>'
+ return '<div class="gallery">'+photos.map(r=>'<button type="button" data-a="jump:spot'+r.H.n+'" class="inline-photo" data-tab="'+esc(tab('행사·가볼 곳')?.name)+'" data-ref="'+r.H.ref+'"><img loading="lazy" referrerpolicy="no-referrer" alt="" src="'+esc(displayPhoto(r.H))+'"><span><b>'+readable(V(r,'G'))+'</b></span></button>').join('')+'</div>'
 }
 function spark(hours){
  if(!hours.length)return ''
@@ -370,7 +429,7 @@ function exploreHeading(count){
 function gridPlace(t,r){
  const cells=Object.values(r),n=cells[0].n
  const photo=cells.find(c=>c.photo||c.img||/\.(?:jpe?g|webp|png|avif|gif)(?:[?#]|$)/i.test(c.link))
- const url=photo&&(photoSource(photo)||photo.img||photo.link)
+ const url=photo&&displayPhoto(photo)
  const name=V(r,'G')||'이름 미등록',region=V(r,'E'),category=V(r,'F'),k=favorites.keyFor(t,r)
  const dayLabel=md(V(r,'A'))||V(r,'A')
  const video=cells.some(c=>/youtu\.be\/|youtube(?:-nocookie)?\.com\/|\.(?:mp4|m4v|webm|mov)(?:[?#]|$)/i.test(c.link))
