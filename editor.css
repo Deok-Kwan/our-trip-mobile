@@ -163,3 +163,51 @@ body.has-place-add main :is(a,button,summary,video,iframe):not(.place-float){
  button.add-item.place-float{padding:5px 13px 5px 10px}
 }
 body:has(dialog[open]) button.place-float{visibility:hidden}
+
+/* Submitted places stay in the active list while the sheet responds. */
+.place-save{min-width:0;scroll-margin-top:calc(var(--bar-height,64px) + 12px)}
+.place-save:focus{outline:none}
+.place-save .save-title{flex:1 1 0}
+.place-save .place-top{align-items:center;gap:10px}
+.place-save .save-title h3{margin-block:2px}
+.place-save .save-title small:empty{display:none}
+.save-state,.save-author,.save-buttons{display:flex;align-items:center;gap:5px}
+.save-state{
+ flex:none;align-self:flex-start;max-width:100%;font-size:var(--f13);font-weight:720;
+ padding:6px 10px;border-radius:14px;color:var(--blue);background:var(--tint);line-height:1.35
+}
+.save-author{margin-top:11px;padding-top:10px;border-top:1px solid var(--line);color:var(--muted);font-size:var(--f13);font-weight:600}
+.save-state svg,.save-author svg{width:1.15em;height:1.15em}
+.save-state span,.save-author span{min-width:0}
+.place-save[data-state=saved] .save-state svg{stroke-width:2.8}
+.place-save[data-state=error] .save-state{background:var(--honey);color:var(--warm)}
+.place-save .save-reason{color:var(--ink);margin-top:10px;font-size:var(--f14)}
+.save-buttons{flex-wrap:wrap;margin-top:12px;gap:7px}
+.save-buttons button{
+ flex:1 0 auto;max-width:100%;min-height:44px;background:var(--soft);color:var(--blue);
+ border-radius:12px;font-size:var(--f14);font-weight:680;padding:8px 10px;line-height:1.45
+}
+.save-buttons :is(.save-retry,.save-refresh){background:var(--accent);color:var(--on-accent)}
+.save-buttons .save-discard{color:var(--muted)}
+.place-grid>article.place-save{grid-column:1/-1;margin:0}
+.tile-item.place-save .tile{display:flex;width:100%;padding:0}
+.tile .save-state{width:fit-content;gap:4px;margin-top:7px;padding:4px 7px;font-size:var(--f12)}
+.cols-3 .tile .save-state{gap:3px;padding:4px 5px;font-size:var(--f11)}
+.cols-3 .tile .save-state svg{width:1em;height:1em}
+[data-reflow] .place-save .place-top,.place-save[data-state=error] .place-top{flex-wrap:wrap}
+[data-reflow] .place-save .save-title,.place-save[data-state=error] .save-title{flex:1 0 calc(100% - 60px)}
+[data-stack] .save-buttons button{flex-basis:100%}
+@media(max-width:365px){
+ .place-save .place-top{flex-wrap:wrap}
+ .place-save .save-title{flex:1 0 calc(100% - 60px)}
+ .cols-3 .tile .save-state svg{display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.still) .place-save[data-state=sending] .save-state svg{animation:turn 1.6s linear infinite}
+}
+:is(nav,.explore-type) .save-alert{position:relative}
+:is(nav,.explore-type) .save-alert::after{
+ content:'';position:absolute;right:6px;top:5px;width:9px;height:9px;
+ border-radius:50%;background:#b64924;box-shadow:0 0 0 2px var(--paper);pointer-events:none
+}
+nav .save-alert::after{right:calc(50% - 16px)}

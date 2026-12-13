@@ -3,7 +3,6 @@
 // fragment, scoped to one book and proved to the private script over HTTPS.
 const familyEditor=(()=>{
  const endpoint='https://script.google.com/macros/s/AKfycbyEpVaM_33tubV2mK3T1WODEy8CjgDZu_Rg3zwdzjW17Zis8F3TdBYKkCFJobHzeOQn/exec'
- const regionNames=['행사·가볼 곳','식당']
  const categories=[['행사','축제','공연','전시','명소','체험','기타'],['아침','브런치','점심','저녁','카페','간식','야식']]
  const standard=['관광','이동','식사','숙소','항공','렌터카','공항','휴식','방문','쇼핑','체험','카페','기타']
  const messages={
@@ -29,16 +28,21 @@ const familyEditor=(()=>{
  const valid=c=>!!c&&c===active&&c.book===id
  const scope=()=>active?.token&&!active.denied
  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
- function detach(){
-  if(active){active.ctrl?.abort();clearTimeout(active.retry)}
+ const additions=createPlaceSaves({current:()=>active,valid,scope,post,fresh,messages,linkPrompt,placeForm})
+ function detach(erase=true){
+  if(active){active.ctrl?.abort();clearTimeout(active.retry);additions.detach(active,erase)}
   active=null
   if(dialog?.open)dialog.close()
  }
  function attach(book,seen=''){
   const token=tripLink.secret(book)
-  if(active?.book===book&&active.token===token)return
-  detach()
+  if(active?.book===book&&active.token===token){
+   if(seen){active.denied=false;active.seen=seen;active.unreachable=false}
+   return
+  }
+  detach(false)
   active={book,token,seen,checking:false,last:0}
+  additions.attach(active)
   if(token&&!seen)watch()
  }
  async function post(book,token,data,checking){
@@ -67,11 +71,11 @@ const familyEditor=(()=>{
  // the workbook on an actual change. Leave unsaved forms in their own dialog.
  async function watch(){
   const c=active
-  if(!valid(c)||!scope()||document.hidden||!navigator.onLine||c.checking||c.writing||Date.now()-c.last<6000)return
+  if(!valid(c)||!scope()||document.hidden||!navigator.onLine||c.checking||c.writing||c.placeWrite||c.readingPlaces||Date.now()-c.last<6000)return
   c.checking=true;c.last=Date.now()
   try{
    const r=await post(c.book,c.token,{action:'watch'},c)
-   if(!valid(c)||c.writing||!r.version)return
+   if(!valid(c)||c.writing||c.placeWrite||c.readingPlaces||!r.version)return
    if(c.seen&&r.version!==c.seen){
     const previous=signature
     if(!await fresh(c,true))return
@@ -178,11 +182,6 @@ const familyEditor=(()=>{
  const dayRef=r=>({day:V(r,'A').trim(),date:V(r,'B').trim()})
  const isDay=(r,ref)=>V(r,'A').trim()===ref.day&&V(r,'B').trim()===ref.date
  function match(p){
-  if(p.action==='place'){
-   const i=p.type==='food'?1:0
-   const r=places(i).find(r=>V(r,'G')===p.name&&V(r,'E')===p.region&&V(r,'D')===p.author)
-   return r?{row:r.G.n,sub:i}:null
-  }
   const days=groups(),index=days.findIndex(d=>isDay(d.r,p.day))
   const item=days[index]?.events.find(row=>{
    const v=snapshot(row)
@@ -190,12 +189,10 @@ const familyEditor=(()=>{
   })
   return item?{row:item.D.n,day:index}:null
  }
- function reveal(p,item){
-  if(p.action==='place'){page='find';sub=item.sub;star=false;filter=''}
-  else{page='plan';day=item.day}
+ function reveal(item){
+  page='plan';day=item.day
   render()
-  const target=p.action==='place'?main.querySelector('#spot'+item.row)||main.querySelector('[data-a="spot:'+item.row+'"]')?.closest('.tile-item'):
-   main.querySelector('[data-row="'+item.row+'"]')
+  const target=main.querySelector('[data-row="'+item.row+'"]')
   if(!target)return
   target.classList.add('just-saved')
   target.scrollIntoView({block:target.getBoundingClientRect().height>innerHeight*.55?'start':'center'})
@@ -209,7 +206,7 @@ const familyEditor=(()=>{
    if(valid(c)&&attempt<2)retryRefresh(c,attempt+1)
   },[4000,12000,30000][attempt])
  }
- async function save(ui,p,op){
+ async function savePlan(ui,p,op){
   const c=active
   const {d,progress,warn}=ui
   if(!valid(c)||c.writing)return
@@ -218,11 +215,13 @@ const familyEditor=(()=>{
   progress('공유 시트에 저장 중')
   let confirmed=false
   try{
+   // Never compete with this phone's current place write for the script lock.
+   if(c.placeWrite)await c.placeWrite.catch(()=>{})
+   if(!valid(c))return
    const r=await post(c.book,c.token,{...p,op,commit:true})
    if(!valid(c))return
-   if(r.preview||!Number.isInteger(r.row)||r.row<5||r.zone!==(p.action==='place'?p.type:'plan'))throw Error('service')
+   if(r.preview||!Number.isInteger(r.row)||r.row<5||r.zone!=='plan')throw Error('service')
    confirmed=true
-   if(p.action==='place')favorites.remember(p.author)
    progress('저장 완료 · 목록 갱신 중')
    await fresh(c,true)
    if(!valid(c))return
@@ -231,8 +230,8 @@ const familyEditor=(()=>{
    if(!valid(c))return
    d.close()
    if(item) {
-    reveal(p,item)
-    toast(p.action==='edit'?'일정 변경을 공유 시트에 저장했어요':p.action==='place'?(p.type==='food'?'식당을':'장소를')+' 공유 시트에 추가했어요':'일정을 공유 시트에 추가했어요')
+    reveal(item)
+    toast(p.action==='edit'?'일정 변경을 공유 시트에 저장했어요':'일정을 공유 시트에 추가했어요')
    }else{
     retryRefresh(c)
     toast('공유 시트에 저장됐어요. 목록을 다시 불러올게요.')
@@ -252,21 +251,22 @@ const familyEditor=(()=>{
     c.denied=true
     warn(messages.denied,'',()=>{d.close();linkPrompt()},'가족 링크 다시 연결')
    }else warn(messages[reason]||messages.network)
-  }finally{c.writing=false}
+  }finally{c.writing=false;additions.sendNext(c)}
  }
- function placeForm(){
-  let type=sub,kind=''
-  const known=favorites.name
+ function placeForm(previous){
+  const draft=previous?.p
+  let type=draft?Number(draft.type==='food'):sub,kind=''
+  const known=draft?.author||favorites.name||additions.author()
   const regions=[...new Set([...places(0),...places(1)].map(r=>V(r,'E')).filter(Boolean))]
   const ui=formDialog('장소·식당 추가','pin',
    '<div class="place-types" role="group" aria-label="추가할 종류">'+['가볼 곳','식당'].map((name,i)=>'<button type="button" data-type="'+i+'">'+icon(i?'rest':'camera')+name+'</button>').join('')+'</div>'+
-   nameField('이름','name','',120,'예) 눈꽃 공원')+
-   textField('지역','region',filter,48,'도시나 동네',true,'list="recent-areas"')+
+   nameField('이름','name',draft?.name||'',120,'예) 눈꽃 공원')+
+   textField('지역','region',draft?.region??filter,48,'도시나 동네',true,'list="recent-areas"')+
    '<datalist id="recent-areas">'+regions.map(s=>'<option value="'+esc(s)+'"></option>').join('')+'</datalist>'+
    '<div class="kind-picker">'+caption('분류',true)+'<div role="group" class="place-kinds" aria-label="분류"></div></div>'+
    (known?'<div class="byline">'+icon('person')+'추가한 사람 <b>'+esc(known)+'</b></div>':
    textField('내 이름 또는 별명','author','',16,'1~8자')),
-   '가족과 공유하기','공유 시트에 바로 추가돼요. 사진과 상세 정보는 나중에 채울 수 있어요.')
+   '가족과 공유하기','저장 중에도 앱을 사용할 수 있어요. 저장이 끝나면 가족과 공유돼요.')
   const {form,find,warn}=ui
   function selectType(i){
    type=i;kind=''
@@ -282,6 +282,7 @@ const familyEditor=(()=>{
   }
   for(const b of form.querySelectorAll('[data-type]'))b.onclick=()=>selectType(Number(b.dataset.type))
   selectType(type)
+  if(draft?.kind)Array.from(form.querySelectorAll('.place-kinds button')).find(b=>b.textContent===draft.kind)?.click()
   const op=binary(crypto.getRandomValues(new Uint8Array(18)))
   form.onsubmit=e=>{
    e.preventDefault()
@@ -291,7 +292,7 @@ const familyEditor=(()=>{
    if(!name)return warn(type?'식당 이름을 입력하세요.':'장소 이름을 입력하세요.','name')
    const error=favorites.checkName(author)
    if(error)return warn(error,'author')
-   save(ui,{action:'place',type:type?'food':'spot',name,region,kind,author},op)
+   additions.submit(ui,{action:'place',type:type?'food':'spot',name,region,kind,author},op,previous)
   }
  }
  function planForm(n){
@@ -326,7 +327,7 @@ const familyEditor=(()=>{
    if(n&&dest.day===from.day&&Object.keys(value).every(k=>before[k]===value[k]))return warn(messages.same)
    const dataToSave={action:n?'edit':'add',day:dest,value}
    if(n)Object.assign(dataToSave,{row:n,before,from})
-   save(ui,dataToSave,op)
+   savePlan(ui,dataToSave,op)
   }
  }
  function open(action,v){
@@ -340,5 +341,5 @@ const familyEditor=(()=>{
    '<p>'+(active.unreachable?'연결을 다시 확인하고 있어요. ':'')+'앱을 보는 동안 약 12초마다 일정·장소·식당의 변경을 확인합니다. 나머지 탭은 5분마다 갱신해요.</p>':
    '<p>원본 시트는 5분마다 갱신합니다. 앱에서 일정을 수정하고 장소를 추가하려면 새 가족 링크를 연결하세요.</p>'+btn('join-editor',icon('person')+'가족 편집 연결','wide')
  }
- return {attach,detach,open,settings,watch,get editing(){return !!dialog?.open},get enabled(){return !!scope()}}
+ return {attach,detach,open,settings,watch,additions,get editing(){return !!dialog?.open||!!active?.placeWrite},get enabled(){return !!scope()}}
 })()

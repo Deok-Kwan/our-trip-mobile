@@ -444,16 +444,18 @@ function gridPlace(t,r){
 }
 function placeList(t,list){
  if(!list.length)return ''
- if(exploreColumns===1)return list.map(placeCard).join('')
- return '<div class="place-grid cols-'+exploreColumns+'">'+list.map(r=>gridPlace(t,r)).join('')+'</div>'
+ const grid=exploreColumns>1
+ const body=list.map(r=>r.job?familyEditor.additions.card(r.job,grid):grid?gridPlace(t,r):placeCard(r)).join('')
+ return grid?'<div class="place-grid cols-'+exploreColumns+'">'+body+'</div>':body
 }
 function explore(){
- const t=tab(sub?'식당':'행사·가볼 곳'),a=places(sub),areas=[...new Set(a.map(r=>V(r,'E')).filter(Boolean))]
+ const t=tab(sub?'식당':'행사·가볼 곳'),a=familyEditor.additions.list(sub,places(sub)),areas=[...new Set(a.map(r=>V(r,'E')).filter(Boolean))]
  if(!t)return allTabs()
- const picked=a.filter(r=>favorites.selected(t,r))
+ const picked=a.filter(r=>!r.job&&favorites.selected(t,r))
  const list=(star?picked:a).filter(r=>!filter||V(r,'E')===filter)
  const empty=star?'<article class="no-picks">'+icon('heart')+'<h3>'+(filter?'이 지역에는 아직 찜이 없어요':'아직 찜한 곳이 없어요')+'</h3><p>장소의 하트를 누르면 가족이 찜한 곳을 모아 볼 수 있어요.</p>'+btn('show-places','전체 보기','wide')+'</article>':''
- return '<section class="explore-controls surface">'+exploreHeading(list.length)+'<div class="explore-type">'+menu(['행사 · 가볼 곳','식당'],sub,'sub')+'</div><div class="chips">'+'<button type="button" class="pick-filter '+(star?'chosen':'')+'" data-a="star" aria-pressed="'+star+'">'+icon('heart')+'찜 <span class="pick-count">'+picked.length+'</span></button>'+['',...areas].map(v=>btn('area:'+v,esc(v||'전체'),filter===v?'chosen':'')).join('')+'</div>'+favorites.profile()+'</section>'+
+ const count=list.filter(r=>r.job?.state!=='error').length
+ return '<section class="explore-controls surface">'+exploreHeading(count)+'<div class="explore-type">'+menu(['행사 · 가볼 곳','식당'],sub,'sub')+'</div><div class="chips">'+'<button type="button" class="pick-filter '+(star?'chosen':'')+'" data-a="star" aria-pressed="'+star+'">'+icon('heart')+'찜 <span class="pick-count">'+picked.length+'</span></button>'+['',...areas].map(v=>btn('area:'+v,esc(v||'전체'),filter===v?'chosen':'')).join('')+'</div>'+favorites.profile()+'</section>'+
  (placeList(t,list)||empty||'<article><h3>'+(a.length?'조건에 맞는 장소가 없어요':'아직 등록한 곳이 없어요')+'</h3><p>‘＋ 추가’로 가족이 찾은 '+(sub?'식당을':'장소를')+' 함께 모아 보세요.</p></article>')+rawButton(t)+
  btn('new-place',icon('plus')+'<span>추가</span>','add-item place-float',sub?'식당 추가':'장소 추가')
 }
@@ -517,6 +519,7 @@ function bar(){
  head.innerHTML='<div class="top"><div class="brand"><img src="icon192.png" alt=""><span class="brand-name">삿포로 여행</span>'+(tabs.length?'<small class="local-status"></small>':'')+'</div>'+btn('reading','<span>가</span><sup>+</sup>','circle type-button','글자 크기와 굵기')+(tabs.length?btn('sync',icon('sync')+'<span>'+(busy?'확인 중':failed?'저장본':'')+'</span>',busy?'sync spin':'sync','새로고침 · 최근 동기화 '+dateString(stamp))+btn('search',icon('search'),'circle','전체 검색')+btn('menu',icon('menu'),'circle','전체 메뉴'):'')+'</div>'
  nav.innerHTML=tabs.length?pages.map(([k,i,l])=>btn('page:'+k,icon(i)+l,k===page?'active':'')).join(''):''
  nav.hidden=!tabs.length
+ familyEditor.additions.notifyErrors()
  atmosphere.refresh()
 }
 function render(reset=false){
@@ -529,7 +532,7 @@ function render(reset=false){
  cityMotion.bind()
  document.body.classList.toggle('has-place-add',!!main.querySelector('.place-float'))
  atmosphere.refresh()
- if(page==='find')favorites.status()
+ if(page==='find'){favorites.status();familyEditor.additions.notifyErrors()}
  if(reset)window.scrollTo(0,0)
  if(tabs.length||!id||failed)document.getElementById('arrival')?.dispatchEvent(new CustomEvent('trip-ready',{detail:{failed}}))
 }
@@ -556,13 +559,39 @@ function storage(op,value){
 }
 function dispose(a){for(const t of a)for(const c of Object.values(t.cells))if(c.img)URL.revokeObjectURL(c.img)}
 let signature=''
+const fingerprints=new WeakMap()
+// Keep unchanged tabs and their object URLs alive. A background restaurant save
+// must not recreate an unrelated camera, dialog, booking or rental checklist.
+function needsRender(before){
+ if(!before.length||before.length!==tabs.length)return true
+ const changed=t=>!t||t!==before[t.index]
+ if(page==='sky')return changed(weatherTab())||changed(trip())
+ if(page==='book')return changed(tab('예약 정보'))
+ if(page==='car')return changed(tab('렌터카 수령'))
+ if(page==='find')return changed(tab(sub?'식당':'행사·가볼 곳'))
+ if(page==='plan'&&!changed(trip())&&!changed(weatherTab())){
+  const date=md(V(groups()[day]?.r,'B'))
+  const nearby=a=>JSON.stringify(a.filter(t=>['식당','행사·가볼 곳'].includes(t.name))
+   .flatMap(t=>t.nums.filter(n=>n>4&&date&&md(V(t.rows[n],'A'))===date).map(n=>t.rows[n])))
+  return nearby(before)!==nearby(tabs)
+ }
+ return true
+}
 function show(data){
  const parsed=unpack(data.bytes)
- const next=JSON.stringify(parsed.map(t=>[t.name,t.cells]),(k,v)=>k==='img'?true:v)
+ const next=parsed.map(t=>{
+  const sig=JSON.stringify([t.name,t.cells],(k,v)=>k==='img'?true:v)
+  fingerprints.set(t,sig)
+  return sig
+ }).join('\n')
  stamp=data.stamp
  if(next===signature){dispose(parsed);weatherAssist.refresh();return false}
  const first=!tabs.length
- sheetImages.clear();dispose(tabs);tabs=parsed;signature=next
+ for(const t of parsed){
+  const prev=tabs[t.index]
+  if(prev&&fingerprints.get(t)===fingerprints.get(prev)){dispose([t]);parsed[t.index]=prev}
+ }
+ sheetImages.clear();dispose(tabs.filter(t=>parsed[t.index]!==t));tabs=parsed;signature=next
  weatherAssist.attach(data.id,weatherTab(),data.stamp)
  favorites.attach(data.id)
  familyEditor.attach(data.id)
@@ -578,7 +607,8 @@ async function loadTrip(manual,bypass){
  const run=epoch
  busy=true;bar()
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000)
- let changed=false,prev=failed,wasSaved=saved
+ let changed=false,prev=failed,wasSaved=saved,restored=false
+ const before=tabs
  try{
  const resp=await fetch(orig().replace('/edit','/export?format=xlsx')+(bypass?'&fresh='+Date.now():''),{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal})
  if(!resp.ok||Number(resp.headers.get('content-length'))>25000000)throw Error('HTTP')
@@ -586,11 +616,17 @@ async function loadTrip(manual,bypass){
  if(run!==epoch)return
  changed=show(data);failed=false;set('id',id);set('pending','')
  try{await storage('put',data);saved=true}catch{saved=false}
+ if(run!==epoch)return
+ restored=familyEditor.additions.reconcile()
  if(manual)toast(changed?'새 내용을 불러왔어요':'최신 상태입니다')
  }catch{if(run===epoch){failed=true;if(manual)toast('인터넷과 시트 공유 권한을 확인하세요')}}
  finally{
  clearTimeout(timer)
- if(run===epoch){busy=false;if(changed||prev!==failed||wasSaved!==saved||!tabs.length)render();else bar()}
+ if(run===epoch){
+  busy=false
+  if((changed&&needsRender(before))||(restored&&page==='find')||prev!==failed||wasSaved!==saved||!tabs.length)render()
+  else bar()
+ }
  }
 }
 modal.addEventListener('close',()=>{if(!modal.open)modal.replaceChildren()})
@@ -599,6 +635,7 @@ document.addEventListener('click',async e=>{
  if(!b)return
  const [a,...rest]=b.dataset.a.split(':'),v=rest.join(':')
  if(['new-place','new-event','edit-event','join-editor'].includes(a))return familyEditor.open(a,v)
+ if(a.startsWith('place-'))return familyEditor.additions.action(a,v)
  if(a==='reading')return reading.open()
  if(a==='heart')return favorites.toggle(b,v)
  if(a==='nickname')return favorites.edit()
