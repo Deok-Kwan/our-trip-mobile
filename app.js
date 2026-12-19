@@ -485,11 +485,23 @@ function placeList(t,list){
  const body=list.map(r=>r.job?familyEditor.additions.card(r.job,grid):grid?gridPlace(t,r):placeCard(r)).join('')
  return grid?'<div class="place-grid cols-'+exploreColumns+'">'+body+'</div>':body
 }
+// Group only the event filter; keep the sheet and the visible place labels unchanged.
+const eventAreas=['삿포로','오타루','노보리베츠','부산','이외']
+function eventArea(value){
+ const area=String(value??'').normalize('NFKC').trim()
+ if(/^(?:신?삿포로|札幌|新札幌|Sapporo)/i.test(area))return '삿포로'
+ if(/^(?:오타루|小樽|Otaru)/i.test(area))return '오타루'
+ if(/^(?:노보리베츠|登別|Noboribetsu)/i.test(area))return '노보리베츠'
+ if(/^(?:부산|釜山|Busan)/i.test(area))return '부산'
+ return '이외'
+}
 function explore(){
- const t=tab(sub?'식당':'행사·가볼 곳'),a=familyEditor.additions.list(sub,places(sub)),areas=[...new Set(a.map(r=>V(r,'E')).filter(Boolean))]
+ const t=tab(sub?'식당':'행사·가볼 곳'),a=familyEditor.additions.list(sub,places(sub))
  if(!t)return allTabs()
+ const areaFor=r=>sub?V(r,'E'):eventArea(V(r,'E'))
+ const areas=sub?[...new Set(a.map(areaFor).filter(Boolean))]:eventAreas
  const picked=a.filter(r=>!r.job&&favorites.selected(t,r))
- const list=(star?picked:a).filter(r=>!filter||V(r,'E')===filter)
+ const list=(star?picked:a).filter(r=>!filter||areaFor(r)===filter)
  const empty=star?'<article class="no-picks">'+icon('heart')+'<h3>'+(filter?'이 지역에는 아직 찜이 없어요':'아직 찜한 곳이 없어요')+'</h3><p>장소의 하트를 누르면 가족이 찜한 곳을 모아 볼 수 있어요.</p>'+btn('show-places','전체 보기','wide')+'</article>':''
  const count=list.filter(r=>r.job?.state!=='error').length
  return '<section class="explore-controls surface">'+exploreHeading(count)+'<div class="explore-type">'+menu(['행사 · 가볼 곳','식당'],sub,'sub')+'</div><div class="chips">'+'<button type="button" class="pick-filter '+(star?'chosen':'')+'" data-a="star" aria-pressed="'+star+'">'+icon('heart')+'찜 <span class="pick-count">'+picked.length+'</span></button>'+['',...areas].map(v=>btn('area:'+v,esc(v||'전체'),filter===v?'chosen':'')).join('')+'</div>'+favorites.profile()+'</section>'+
