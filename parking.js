@@ -10,8 +10,20 @@ const airportParking=(()=>{
   {id:'P3',side:'화물청사',total:878,x:128.9500546,y:35.1779765}
  ]
  const name=id=>'김해공항 '+id+(id==='P3'?' 여객(화물)주차장':' 여객주차장')
- function tmap({id,x,y}){
-  const label=encodeURIComponent(name(id)+' 입구')
+ // Operator-published destinations only. Off-airport availability is not in the airport feed.
+ const nearby=[
+  {place:'김해주차장',address:'공항앞길 106-3',hours:'05:00~21:30',phone:'051-973-2244',
+   x:128.9508981,y:35.1771879,url:'https://gimhaeairparking.co.kr/gh/?c=6',
+   note:'일행과 짐을 공항에 먼저 내려 주세요. 운전자는 주차 후 무료 셔틀을 이용해요.'},
+  {place:'바로주차장',address:'대저2동 2523',hours:'04:30~23:30',phone:'010-3211-1501',
+   x:128.9566986,y:35.1748414,url:'https://baro.airportpark.kr/main/',
+   note:'공항까지 셔틀로 약 4분 걸려요. 공항 만차 시에는 별도 요금이 적용돼요.'},
+  {place:'산들주차장',address:'대저2동 2001-6',hours:'05:00~22:30',phone:'051-989-1100',
+   x:128.9573736,y:35.1784604,url:'https://sdpk.kr/sdpk/',
+   note:'무료 셔틀을 운행해요. 영업시간 이후 출차는 미리 연락하세요.'}
+ ]
+ function tmap({id,place,x,y}){
+  const label=encodeURIComponent(place||name(id)+' 입구')
   return 'tmap://route?'+(tripLink.apple
    ?'rGoName='+label+'&rGoX='+x+'&rGoY='+y
    :'goalname='+label+'&goalx='+x+'&goaly='+y)
@@ -23,7 +35,7 @@ const airportParking=(()=>{
  function card(){
   return '<button type="button" class="pk-card" data-pk-open aria-haspopup="dialog">'+
    '<span class="pk-top">'+icon('car')+'<b>김해공항 주차</b>'+status+
-    '<span class="pk-more">배치도 · 티맵 '+icon('arrow')+'</span></span>'+
+    '<span class="pk-more"><span data-pk-action>배치도 · 티맵</span>'+icon('arrow')+'</span></span>'+
    '<span class="pk-summary">'+lots.map(({id})=>'<span>'+id+' '+count(id)+'</span>').join('')+'</span></button>'
  }
  // Simplified terminal and access-road layout, oriented as in the KAC guide.
@@ -57,6 +69,16 @@ const airportParking=(()=>{
   return '<a data-pk-go="'+id+'" href="'+esc(tmap(lot))+'" class="'+(marker?'pk-marker':'pk-row')+'"><b>'+id+'</b>'+
    (marker?'':'<span>'+side+' 쪽</span>')+count(id)+(marker?'':'<span class="pk-nav">'+icon('route')+'티맵</span>')+'</a>'
  }
+ function alternatives(){
+  return '<details class="pk-near"><summary>'+icon('pin')+'<b>주변 주차장 '+nearby.length+'곳</b><span>전화 · 티맵</span>'+icon('arrow')+'</summary>'+
+   '<p class="pk-guide">사설 주차장은 실시간 잔여 대수가 제공되지 않아요. 출발 전에 빈자리, 총요금, 국제선 셔틀 시간을 전화로 확인하세요.</p>'+
+   nearby.map((lot,i)=>'<div class="pk-place">'+
+    '<div class="pk-place-title">'+anchor(lot.url,lot.place+' '+icon('external'))+'<span>'+lot.hours+'</span></div>'+
+    '<p>부산 강서구 '+lot.address+'</p><p>'+lot.note+'</p>'+
+    '<div class="pk-actions"><a href="tel:'+lot.phone.replaceAll('-','')+'" aria-label="'+lot.place+' 전화 '+lot.phone+'">'+icon('phone')+lot.phone+'</a>'+
+     '<a data-pk-site="'+i+'" href="'+esc(tmap(lot))+'" aria-label="'+lot.place+' 티맵 길찾기">'+icon('route')+'티맵</a></div></div>').join('')+
+   '<div class="pk-reserve">'+anchor('https://gimhae.amanopark.co.kr/','공항 공식 주차대행 '+icon('external'))+'<span>사전 예약 전용</span></div></details>'
+ }
  function open(){
   if(panel)return
   panel=document.createElement('dialog')
@@ -64,6 +86,7 @@ const airportParking=(()=>{
   panel.setAttribute('aria-labelledby','pk-title')
   panel.innerHTML='<div class="pk-bar"><h2 id="pk-title">김해공항 주차</h2><button type="button" data-pk-close aria-label="닫기">'+icon('close')+'</button></div>'+
    '<div class="pk-body"><div class="pk-info"><div role="status">'+status+'</div><a class="pk-error" href="'+esc(official)+'" target="_blank" rel="noopener noreferrer" hidden>공항 현황 ↗</a><button type="button" data-pk-reload>'+icon('sync')+'새로고침</button></div>'+
+   alternatives()+
    '<div class="pk-map" role="group" aria-label="주차장 배치도 · 국내선 앞 P1, 국제선 앞 P2, 화물청사 옆 P3">'+map+lots.map(l=>link(l,true)).join('')+'</div>'+
    '<p class="pk-tip">주차장을 누르면 티맵에서 입구까지 길을 안내해요.</p>'+
    '<div class="pk-list">'+lots.map(l=>link(l,false)).join('')+'</div>'+
@@ -83,10 +106,15 @@ const airportParking=(()=>{
  }
  function paint(){
   const ok=data&&navigator.onLine&&Date.now()-data.time<maximumAge
+  const full=!!ok&&lots.every(lot=>data.lots[lot.id]===0)
   const time=ok?new Date(data.time+32400000).toISOString().slice(11,16):''
   const state=!navigator.onLine?'오프라인':ok?time+' 기준':request?'조회 중':'조회 불가'
   for(const el of document.querySelectorAll('[data-pk-time]')){
-   el.textContent=ok&&el.closest('.pk-panel')?'잔여 대수 · '+state:state
+   el.textContent=ok&&el.closest('.pk-panel')?(full?'모두 만차 · ':'잔여 대수 · ')+state:state
+  }
+  for(const el of document.querySelectorAll('[data-pk-action]')){
+   el.textContent=full?'주변 주차장 보기':'배치도 · 티맵'
+   el.closest('.pk-card').toggleAttribute('data-full',full)
   }
   for(const el of document.querySelectorAll('[data-pk-count]')){
    const id=el.dataset.pkCount,n=ok?data.lots[id]:null
@@ -97,6 +125,9 @@ const airportParking=(()=>{
    if(a)a.setAttribute('aria-label',name(id)+' '+(n===null?'잔여 대수 미확인':n===0?'만차':value+' 가능')+' · 티맵으로 입구 길찾기')
   }
   if(panel){
+   // Expand on a newly confirmed full report. Never collapse a list someone is using.
+   if(full&&!panel.hasAttribute('data-full'))panel.querySelector('.pk-near').open=true
+   panel.toggleAttribute('data-full',full)
    panel.querySelector('[data-pk-reload]').disabled=!!request||!navigator.onLine
    panel.querySelector('.pk-error').hidden=!!ok||!!request||!navigator.onLine
   }
@@ -137,10 +168,13 @@ const airportParking=(()=>{
   if(!panel?.open)return
   if(e.target.closest('[data-pk-close]'))return panel.close()
   if(e.target.closest('[data-pk-reload]'))return refreshView(true)
-  const go=e.target.closest('[data-pk-go]'),help=panel.querySelector('.pk-help')
+  const go=e.target.closest('[data-pk-go],[data-pk-site]'),help=panel.querySelector('.pk-help')
   if(go){
    // Keep the original anchor click so the OS receives a direct user gesture.
-   help.dataset.destination=name(go.dataset.pkGo)
+   const site=nearby[go.dataset.pkSite]
+   help.dataset.destination=site?'부산 강서구 '+site.address:name(go.dataset.pkGo)
+   if(site)go.closest('.pk-place').append(help)
+   else panel.querySelector('.pk-list').after(help)
    help.querySelector('span').textContent='티맵이 열리지 않으면 ‘'+help.dataset.destination+'’을 검색하세요.'
    help.hidden=false
   }
