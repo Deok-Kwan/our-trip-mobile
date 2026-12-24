@@ -67,7 +67,7 @@
  document.addEventListener('DOMContentLoaded',()=>{
   ready=true
   $('#open').href=link(current)
-  if(current&&tripLink.split(here).token)$('#private').textContent='예약을 볼 수 있고 일정과 장소를 편집할 수 있어요. 가족끼리만 공유하세요.'
+  if(current&&tripLink.split(here).token)$('#private').textContent='탑승권과 예약 서류를 열고 일정과 장소를 편집할 수 있어요. 가족끼리만 공유하세요.'
   if(!current){
    $('#open span').textContent='여행 시트 연결하기'
    $('#private').textContent='시트 연결 정보가 없는 기본 설치 링크입니다.'

@@ -1,0 +1,201 @@
+/* Travel documents share the main app's contrast and type controls. */
+.wa-short{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:6px;margin:11px 0}
+.wa-short:first-child{margin-top:0}
+.wa-short button{min-height:56px;padding:9px 3px;gap:6px;background:var(--paper);border:1px solid var(--rim);border-radius:16px;color:var(--ink);box-shadow:var(--shadow);font-size:var(--f14);font-weight:730;letter-spacing:-.4px}
+.wa-short button span,.wa-company>span,.wa-traveller>span{display:grid;place-items:center;flex:none;width:32px;height:32px;background:var(--tint);color:var(--accent);border-radius:11px}
+.wa-short svg{width:20px;height:20px}
+.wa-short .wa-entry span{background:#e2ecfd;color:#205c9b}
+.wa-short .wa-voucher span{background:var(--honey);color:var(--warm)}
+.wa-rent{margin-top:9px;gap:9px;width:100%;min-height:43px;justify-content:flex-start;background:var(--tint);color:var(--accent);padding:7px 13px;border-radius:12px;font-size:var(--f14)}
+.wa-rent svg:last-child{margin-left:auto;width:17px}
+.wa-setting{font-size:var(--f14);color:var(--accent);display:flex;align-items:center;gap:6px;margin:12px 0}
+.wa-setting svg{width:17px}
+html dialog.wa,html[data-stack] dialog.wa{
+ width:min(100vw,560px);height:min(100vh,910px);height:min(100dvh,910px);
+ max-width:100%;max-height:100%;max-height:100dvh;overflow:hidden;
+ margin:auto;padding:0;box-shadow:0 22px 84px #04182d45;border:0;border-radius:22px;
+ color:#172f43;background:#edf3f6;line-height:1.45;letter-spacing:-.2px;overscroll-behavior:contain;
+ --muted:#4b6172;--ink:#172f43;--accent:#0d6662;--soft:#eef3f6;--line:#dce6ec;
+ --side:clamp(12px,4vw,20px);--foot:max(12px,env(safe-area-inset-bottom))
+}
+.wa[open]{display:flex;flex-direction:column}
+.wa button,.wa a{font-weight:680}
+.wa button:disabled{opacity:.38;cursor:default}
+.wa .wa-top{display:flex;align-items:center;gap:10px;flex:none;padding:8px 10px 6px 15px;background:#fff}
+.wa-top>svg{color:var(--accent);width:24px;height:24px;margin-left:3px}
+.wa-top h2{flex:1;min-width:0;font-size:var(--f19);letter-spacing:-.65px}
+.wa-top .wa-circle{background:var(--soft);color:var(--ink);border-radius:50%;width:42px;min-height:42px;flex:none}
+.wa-top .wa-circle:first-child{margin-left:-6px;background:none}
+.wa-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:4px var(--side) 10px;background:#fff;border-bottom:1px solid var(--line);flex:none}
+.wa-tabs button{font-size:var(--f14);color:var(--muted);border-radius:12px;min-height:42px;padding:5px 3px}
+.wa-tabs button[aria-pressed=true]{background:var(--accent);color:white}
+.wa-tabs svg{width:18px;height:18px}
+.wa-scroll,.wa-paper{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.wa-scroll{padding:14px var(--side) var(--foot)}
+.wa-scroll>*+*{margin-top:12px}
+.wa-people{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.wa-people button{flex-direction:column;gap:0;font-size:var(--f14);color:var(--ink);background:white;border:1.5px solid transparent;border-radius:13px;padding:7px 2px;min-height:45px}
+.wa-people button span{font-size:var(--f12);color:var(--muted);font-weight:580}
+.wa-people button[aria-pressed=true]{color:#0b5957;background:#e0f4ef;border-color:#16817a}
+.wa-people button[aria-pressed=true] span{color:inherit}
+.wa-ticket,.wa-card,.wa-official,.wa-empty,.wa-big{background:#fff;border-radius:20px;box-shadow:0 3px 10px #0d274510,0 1px 2px #0d27450a;overflow:hidden}
+.wa-flight{background:linear-gradient(112deg,#102e4c,#115266);padding:14px 21px 16px;color:white}
+.wa-flight>div{display:flex;align-items:center;justify-content:space-between;font-size:var(--f13);gap:6px}
+.wa-flight>div:first-child>span{color:#d4f4f4;font-size:var(--f12);font-weight:620}
+.wa-flight .wa-route{margin-top:10px;gap:10px;line-height:1.28}
+.wa-route>div{display:flex;align-items:baseline;gap:8px}
+.wa-route>div:last-child{flex-direction:row-reverse}
+.wa-route strong{font-size:var(--f27);letter-spacing:.3px}
+.wa-route i{height:1px;flex:1;border-top:1px dashed #92bdc9}
+.wa-route svg{transform:rotate(90deg);color:#c2f3e8}
+.wa-name,.wa-stub,.wa-actions,.wa-tools,.wa-row,.wa-pages,.wa-sub,.wa-ref,.wa-fetch,.wa-official,.wa-company,.wa-traveller,.wa-private{display:flex;align-items:center;gap:9px}
+.wa-name,.wa-ref,.wa-sub,.wa-tools,.wa-pages,.wa-fetch,.wa-official{justify-content:space-between}
+.wa-name{padding:14px 20px 12px}
+.wa-name>div:last-child{text-align:right}
+.wa-name h3,.wa-big h3{font-size:var(--f20);margin:0;font-weight:780}
+.wa-name span,.wa-big span{font-size:var(--f12);color:var(--muted);font-weight:610;letter-spacing:.3px}
+.wa-name b{font-size:var(--f23);line-height:1.2;color:var(--accent)}
+.wa-stub{position:relative;border-top:1.5px dashed #c4d6df;padding:13px 10px 3px;text-align:center;font-variant-numeric:tabular-nums}
+.wa-stub:before,.wa-stub:after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;background:#edf3f6;top:-11px;left:-10px}
+.wa-stub:after{left:auto;right:-10px}
+.wa-stub>div{flex:1}
+.wa-stub>div+div{border-left:1px solid var(--line)}
+.wa-stub b{display:block;font-size:var(--f18)}
+.wa-code{text-align:center;padding:0 0 12px;background:white}
+.wa-code button,.wa-big button{display:flex;width:100%;background:#fff;margin:auto}
+.wa-code img{width:clamp(162px,25dvh,222px);max-width:92%;height:auto}
+.wa-code small{margin-top:-3px}
+.wa-big{padding:24px 10px;text-align:center}
+.wa-big img{width:100%;max-width:480px;margin:8px auto}
+.wa-actions,.wa-tools,.wa-pages{font-size:var(--f14);color:var(--accent);border-top:1px solid var(--line);gap:0;flex-wrap:wrap}
+.wa-actions>*{flex:1;padding:4px;min-height:49px}
+.wa-actions>*+*{border-left:1px solid var(--line)}
+.wa-actions svg,.wa-tools svg,.wa-doc svg,.wa-open svg,.wa-guide svg,.wa-traveller button svg,.wa-private svg{width:17px;height:17px}
+.wa-pdf,.wa-open,.wa-guide,.wa-doc{display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--accent)}
+.wa-caption,.wa .wa-tip{font-size:var(--f13);color:var(--muted);line-height:1.6}
+.wa-caption{text-align:center;margin:11px 2px 0}
+.wa .wa-tip{margin:14px 6px 10px}
+.wa-badge{display:flex;align-items:center;gap:4px;max-width:45%;font-size:min(var(--f12),16px);color:var(--accent);font-weight:600}
+.wa-badge svg{width:16px;height:16px}
+.wa-try:empty{display:none}
+.wa-try button{width:100%;color:var(--accent);font-size:var(--f14);background:white;border-radius:13px}
+[data-stack] .wa-badge{max-width:40%;font-size:14px}
+[data-stack] .wa-top>svg{display:none}
+.wa .wa-official{background:#142f4e;color:#fff;padding:16px;flex-wrap:wrap}
+.wa-official h3,.wa-company h3,.wa-sub h3{font-size:var(--f17);margin:0}
+.wa-official p{font-size:var(--f13);color:#d7e5f4;margin:2px 0 0}
+.wa .wa-open{color:#103d49;background:#d3f5eb;padding:9px 12px;border-radius:12px;font-size:var(--f14);min-height:44px}
+.wa-sub{margin:21px 3px 9px}
+.wa-sub small{font-size:var(--f13);font-weight:700;color:var(--accent)}
+.wa-traveller,.wa-company,.wa-ref,.wa-fetch{padding:14px 16px;gap:12px}
+.wa-traveller+ .wa-traveller,.wa-ref{border-top:1px solid var(--line)}
+.wa-traveller>div,.wa-company>div{min-width:0;flex:1}
+.wa-traveller>span,.wa-company>span{width:38px;height:38px;border-radius:13px}
+.wa-traveller b{font-size:var(--f16)}
+.wa .wa-add,.wa .wa-filled,.wa-plain,.wa-primary,.wa .wa-all{display:inline-flex;padding:9px 13px;min-height:44px;color:var(--accent);background:#e2f2ed;border-radius:13px;font-size:var(--f14)}
+.wa .wa-primary,.wa .wa-filled{background:var(--accent);color:white}
+.wa-private{align-items:flex-start;gap:7px;font-size:var(--f12);color:var(--muted);margin:6px}
+.wa-guide{font-size:var(--f13);min-height:44px;width:100%}
+.wa-image-name{text-align:center}
+.wa-scan{background:white;padding:9px;border-radius:15px}
+.wa-scan img{display:block;max-width:100%;max-height:64dvh;object-fit:contain;margin:auto}
+.wa-row>*{flex:1}
+.wa .wa-plain{background:white}
+.wa .wa-danger{color:#b13028}
+.wa .wa-red{background:#a3322c}
+.wa-empty{text-align:center;padding:30px 22px}
+.wa-empty>svg{width:32px;height:32px;color:var(--accent);margin-bottom:8px}
+.wa-empty p{margin:8px 0 16px}
+.wa-card+.wa-card{margin-top:16px}
+.wa-company{padding-bottom:10px}
+.wa-company small{margin-top:2px}
+.wa-dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:0 14px 12px}
+.wa-dates div{background:#eef4f7;border-radius:11px;padding:9px 10px}
+.wa-dates b,.wa-ref b{font-size:var(--f14);font-variant-numeric:tabular-nums}
+.wa-ref{padding-block:9px}
+.wa-ref b{letter-spacing:.6px;user-select:text;-webkit-user-select:text}
+.wa-copy{background:var(--soft);width:42px;border-radius:12px;color:var(--accent);flex:none}
+.wa-copy svg{width:18px}
+.wa .wa-doc{border-top:1px solid var(--line);width:100%;min-height:50px;justify-content:flex-start;text-align:left;padding:11px 16px;gap:9px;font-size:var(--f14)}
+.wa-doc b{flex:1}
+.wa-fetch{font-size:var(--f13);color:var(--muted)}
+.wa .wa-all{width:100%;background:white}
+.wa-mail{border-top:1px solid var(--line);padding:14px 16px}
+.wa-mail p{color:var(--ink);line-height:1.8;letter-spacing:0;word-break:normal;white-space:pre-line}
+.wa-tools,.wa-pages{padding:2px var(--side);background:white;flex:none}
+.wa-tools>*{min-height:42px;padding-inline:5px}
+.wa-pages{padding-bottom:var(--foot)}
+.wa-pages button{min-height:46px;font-size:var(--f15);padding:0 6px}
+.wa-pages select{padding:6px 10px;height:43px;font:inherit;color:var(--ink);background:var(--soft);border:0;border-radius:10px;max-width:49%}
+.wa-jumps{display:flex;flex-wrap:wrap;gap:5px;padding:7px 10px;flex:none}
+.wa-jumps button{flex:auto;background:#fff;color:var(--accent);border-radius:10px;min-height:40px;padding:3px 8px;font-size:var(--f13)}
+.wa-jumps [aria-pressed=true]{color:white;background:var(--accent)}
+.wa-paper{padding:5px 6px var(--foot);background:#cddde5}
+.wa-paper img{display:block;background:white;width:100%;max-width:none;height:auto;box-shadow:0 2px 4px #20384925}
+.wa-zoom img{width:max(220%,900px)}
+.wa-notice:not(:empty){position:absolute;inset:auto 12px calc(10px + var(--foot)) 12px;width:fit-content;max-width:calc(100% - 24px);background:#142e44;color:white;font-size:var(--f14);border-radius:13px;padding:12px 16px;margin:auto;text-align:center;box-shadow:0 2px 14px #172e4340;pointer-events:none}
+@media(max-width:600px),(max-height:750px){
+ html dialog.wa,html[data-stack] dialog.wa{border-radius:0;height:100dvh}
+ .wa .wa-top{padding-top:calc(6px + env(safe-area-inset-top))}
+}
+@media(max-width:380px){
+ .wa-short button{font-size:var(--f13);gap:4px}
+ .wa-short button span{width:27px;height:27px;border-radius:9px}
+ .wa-short svg{width:17px;height:17px}
+ .wa-route>div,.wa-route>div:last-child{flex-direction:column;gap:2px}
+ .wa-route>div:last-child{align-items:flex-end}
+ .wa-tabs button{gap:4px}
+ .wa-dates b{font-size:var(--f13)}
+}
+@media(max-width:339px){
+ .wa-short button{flex-direction:column}
+ .wa-traveller>span,.wa-tabs svg{display:none}
+}
+[data-reflow] .wa-route>div,[data-reflow] .wa-route>div:last-child,[data-reflow] .wa-short button{flex-direction:column;gap:3px}
+[data-reflow] .wa-route>div:last-child{align-items:flex-end}
+[data-reflow] .wa-tabs svg,[data-reflow] .wa-traveller>span,[data-stack] .wa-company>span,[data-stack] .wa-actions svg{display:none}
+[data-stack] .wa-people{grid-template-columns:repeat(2,minmax(0,1fr))}
+[data-stack] .wa-dates{grid-template-columns:1fr}
+[data-stack] .wa-short button,[data-stack] .wa-tabs button{font-size:min(var(--f13),20px)}
+[data-stack] .wa-actions,[data-stack] .wa-stub{flex-wrap:wrap}
+[data-stack] .wa-pages select{max-width:40%;font-size:18px}
+[data-stack] .wa-pages button{font-size:18px}
+[data-stack] .wa-traveller,.wa-row,.wa-name,.wa-ref{flex-wrap:wrap}
+@media(max-height:530px){
+ .wa .wa-top,.wa-tools,.wa-jumps,.wa-pages,.wa-tabs{padding-block:1px}
+ .wa-jumps{flex-wrap:nowrap;overflow-x:auto}
+ .wa-jumps button{white-space:nowrap}
+ .wa-top h2{font-size:min(var(--f19),20px)}
+ .wa-pages select,.wa-pages button,.wa .wa-tools>*,.wa .wa-jumps button{font-size:16px}
+}
+.wa-route strong,.wa-stub b{white-space:nowrap}
+[data-stack] .wa-route strong{font-size:min(var(--f27),10.2vw)}
+[data-stack] .wa-route i{display:none}
+[data-stack] .wa-flight>div:first-child{flex-wrap:wrap}
+[data-stack] .wa-flight{padding-inline:14px}
+[data-stack] .wa-stub b{font-size:min(var(--f18),7.3vw)}
+[data-stack] .wa-stub small{font-size:min(var(--f12),5.5vw)}
+[data-stack] .wa .wa-top h2{font-size:min(var(--f19),24px)}
+[data-stack] .wa-tools>*,[data-stack] .wa-jumps button{font-size:min(var(--f14),18px)}
+[data-stack] .wa-jumps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-height:690px){
+ .wa .wa-top{padding-bottom:3px}
+ .wa-tabs{padding-top:1px;padding-bottom:5px}
+ .wa-scroll{padding-top:8px}
+ .wa-ticket{margin-top:7px}
+ .wa-flight{padding:9px 15px}
+ .wa-flight .wa-route{margin-top:5px}
+ .wa-name{padding:8px 15px}
+ .wa-stub{padding-top:8px}
+ .wa-people button{padding-block:4px}
+ .wa-big{padding-block:12px}
+ .wa-big img{max-height:61dvh;object-fit:contain}
+}
+@media(max-height:600px){
+ html:not([data-enlarged]) .wa-route>div{flex-direction:row;align-items:baseline;gap:5px}
+ html:not([data-enlarged]) .wa-route>div:last-child{flex-direction:row-reverse}
+ .wa-flight .wa-route{gap:5px}
+ .wa-route strong{font-size:var(--f20)}
+ .wa-route>div{font-size:var(--f12)}
+ .wa-ticket .wa-code img{width:clamp(144px,28dvh,165px)}
+}

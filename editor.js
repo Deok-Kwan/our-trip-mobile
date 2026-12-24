@@ -169,6 +169,7 @@ const familyEditor=(()=>{
     tripLink.keep(book,invitation.token)
     d.close()
     attach(book,r.version)
+    tripVault.attach()
     if(modal.open)modal.close()
     toast('가족 편집을 연결했어요')
     if(next)next()
