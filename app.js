@@ -37,6 +37,8 @@ const orig=()=> 'https://docs.google.com/spreadsheets/d/'+id+'/edit'
 const V=(r,k)=>r?.[k]?.v||''
 const tab=name=>tabs.find(t=>t.name===name)
 const trip=()=>tab('여행 일정'),weatherTab=()=>tabs.find(t=>t.name.includes('날씨')),weather=()=>weatherAssist.view(weatherTab())
+// Keep the itinerary usable if a browser still has the previous page shell.
+const parking=typeof airportParking==='undefined'?{card:()=>'',refreshView:()=>{}}:airportParking
 const pages=[['plan','calendar','일정'],['book','ticket','예약'],['car','car','렌터카'],['find','pin','둘러보기'],['sky','cloud','날씨']]
 const menu=(labels,i,action)=>'<div class="segments">'+labels.map((l,j)=>'<button type="button" aria-pressed="'+(i===j)+'" data-a="'+action+':'+j+'" class="'+(i===j?'chosen':'')+'">'+esc(l)+'</button>').join('')+'</div>'
 const title=(s,n='')=>'<div class="title"><h2>'+esc(s)+'</h2><small>'+esc(n)+'</small></div>'
@@ -302,7 +304,7 @@ function plan(){
  const {r,events}=days[day],date=md(V(r,'B'))
  const nearby=[...places(0),...places(1)].filter(p=>date&&md(V(p,'A'))===date)
  return '<section class="hero"><div><b>'+esc(daysLeft())+'</b> '+esc(V(t.rows[1],'I'))+'</div><h1>'+esc(V(t.rows[1],'A'))+'</h1><p>'+tripDates(V(t.rows[1],'E'))+'</p></section>'+
- wallet.shortcuts()+'<section class="day-overview surface"><div class="days">'+days.map(({r},i)=>btn('day:'+i,'<span class="day-index">'+esc(V(r,'A'))+'</span><strong>'+esc((md(V(r,'B'))||V(r,'B')).split('/').at(-1))+'</strong><span class="weekday">'+esc(V(r,'B').match(/[월화수목금토일]/)?.[0]||'')+'</span>',i===day?'chosen':'')).join('')+'</div>'+
+ wallet.shortcuts()+(day===0?parking.card():'')+'<section class="day-overview surface"><div class="days">'+days.map(({r},i)=>btn('day:'+i,'<span class="day-index">'+esc(V(r,'A'))+'</span><strong>'+esc((md(V(r,'B'))||V(r,'B')).split('/').at(-1))+'</strong><span class="weekday">'+esc(V(r,'B').match(/[월화수목금토일]/)?.[0]||'')+'</span>',i===day?'chosen':'')).join('')+'</div>'+
  '<div class="route"><h2>'+routeText(V(r,'D'))+'</h2><div>'+icon('bed')+'<span>'+readable(V(r,'G'))+'</span></div></div>'+
  '<div class="wx-stops" role="group" aria-label="'+esc(date+' 날씨')+'">'+stopWeather(r)+'</div>'+
  '</section>'+itineraryCard(r,events)+(nearby.length?title('이날 가볼 곳',nearby.length+'곳')+gallery(nearby)+nearby.map(placeCard).join(''):'')+
@@ -332,7 +334,7 @@ function passengerCard(t,start){
 function bookings(){
  const t=tab('예약 정보')
  if(!t)return allTabs()
- let labels={},s=0,html=wallet.shortcuts()+'<section class="book-controls surface">'+title(t.name)+'<div class="booknav">'+['항공','탑승자','숙박 · 차','체크리스트'].map((l,i)=>btn('jump:bk'+(i+1),icon(['plane','ticket','bed','calendar'][i])+l)).join('')+'</div></section>'
+ let labels={},s=0,html=wallet.shortcuts()+parking.card()+'<section class="book-controls surface">'+title(t.name)+'<div class="booknav">'+['항공','탑승자','숙박 · 차','체크리스트'].map((l,i)=>btn('jump:bk'+(i+1),icon(['plane','ticket','bed','calendar'][i])+l)).join('')+'</div></section>'
  for(const n of t.nums){
  const r=t.rows[n]
  if(n===1)continue
@@ -555,7 +557,7 @@ function allTabs(){return title('전체 시트')+tabs.map(t=>btn('raw:'+t.index,
 function connect(){
  const hero='<section class="hero"><div>FAMILY TRIP</div><h1>삿포로 여행</h1><p>가족의 일정을 한눈에</p></section>'+(tripVault.state?.info?wallet.shortcuts():'')
  if(busy)return hero+'<article role="status"><h2>여행 일정을 불러오고 있어요</h2><p>처음 연결할 때는 잠시 걸릴 수 있어요.</p></article>'
- return hero+'<article><h2>'+(failed?'시트를 불러오지 못했어요':'가족 일정 연결')+'</h2><p>가족이 보낸 설치 링크나 공유 시트 주소를 붙여넣으세요. 첫 연결 후에는 이 기기에 일정이 저장돼요.</p><input type="url" id="url" placeholder="설치 링크 또는 시트 주소" aria-label="가족 설치 링크 또는 공유 시트 주소" autocomplete="off" spellcheck="false">'+btn('connect','연결하기','primary')+(id?btn('sync','다시 시도','wide')+anchor(orig(),'원본에서 권한 확인 ↗'):'')+'</article>'+install()
+ return hero+parking.card()+'<article><h2>'+(failed?'시트를 불러오지 못했어요':'가족 일정 연결')+'</h2><p>가족이 보낸 설치 링크나 공유 시트 주소를 붙여넣으세요. 첫 연결 후에는 이 기기에 일정이 저장돼요.</p><input type="url" id="url" placeholder="설치 링크 또는 시트 주소" aria-label="가족 설치 링크 또는 공유 시트 주소" autocomplete="off" spellcheck="false">'+btn('connect','연결하기','primary')+(id?btn('sync','다시 시도','wide')+anchor(orig(),'원본에서 권한 확인 ↗'):'')+'</article>'+install()
 }
 function install(){
  const url=tripLink.link(id,true)
@@ -576,6 +578,7 @@ function render(reset=false){
  const pos=['.hourpan','.wxgrid','.chips','.days','.gallery'].map(sel=>[sel,main.querySelector(sel)?.scrollLeft||0])
  main.innerHTML=(tabs.length&&(failed||!saved)?'<div class="warn">'+(failed?'동기화 실패 · '+dateString(stamp)+' 저장본을 보고 있어요.':'기기 저장을 사용할 수 없어요. 온라인에서 이용하세요.')+'</div>':'')+
  (!tabs.length?connect():({plan,book:bookings,car,find:explore,sky,all:allTabs,raw:()=>title(tabs[selected]?.name||'전체')+btn('page:all','모든 탭','text')+(tabs[selected]?full(tabs[selected]):allTabs())})[page]())
+ parking.refreshView()
  if(!reset)for(const [sel,x] of pos)if(main.querySelector(sel))main.querySelector(sel).scrollLeft=x
  applyGridMode()
  cityMotion.bind()
