@@ -273,12 +273,25 @@ function routeText(text){
  return text.split('→').map((part,i)=>i?'<span class="route-leg"><i aria-hidden="true">→</i> '+readable(part.trim())+'</span>':readable(part.trim())).join(' ')
 }
 // Optional itinerary columns K–M hold a photo, a Google Maps link and a related link.
-const mappedStop=row=>/^https:\/\/www\.google\.com\/maps\//i.test(row.L?.link||'')
+const googleMap=cell=>/^https:\/\/www\.google\.com\/maps\//i.test(cell?.link||'')
+const mappedStop=row=>googleMap(row.L)
+function stopDirections(row){
+ // At checkout the car is heading to the parking location, not back to the lodging.
+ const checkout=V(row,'D').includes('체크아웃')&&googleMap(row.M)
+ const walking=V(row,'G').startsWith('도보')
+ if(!checkout&&!walking&&!V(row,'G').startsWith('렌터카'))return ''
+ const target=new URL(checkout?row.M.link:row.L.link).searchParams
+ const destination=target.get('query')
+ if(!destination)return ''
+ const params=new URLSearchParams({api:'1',destination,travelmode:walking?'walking':'driving'})
+ if(target.has('query_place_id'))params.set('destination_place_id',target.get('query_place_id'))
+ return anchor('https://www.google.com/maps/dir/?'+params,(checkout?'주차장':walking?'도보':'차량')+' 길찾기','stop-directions')
+}
 function stopLinks(row,heading){
- const map=anchor(row.L.link,icon('pin')+'구글맵')
- const extra=row.M?.link?anchor(row.M.link,esc(row.M.v||'상세 안내')+icon('external')):''
+ const map=anchor(row.L.link,icon('pin')+'구글맵','stop-map')
+ const extra=row.M?.link?anchor(row.M.link,esc(row.M.v||'상세 안내')):''
  return (row.K?.photo?media(row.K,heading+' 사진 확대'):'')+
-  '<div class="stop-links" role="group" aria-label="'+esc(heading)+'">'+map+extra+'</div>'
+  '<div class="stop-links" role="group" aria-label="'+esc(heading)+'">'+map+stopDirections(row)+extra+'</div>'
 }
 function itineraryStop(row,index){
  const kind=V(row,'A'),start=V(row,'B'),end=V(row,'C'),place=V(row,'G'),note=V(row,'I')
@@ -291,13 +304,14 @@ function itineraryStop(row,index){
  else if(/렌터카\s*반납/.test(note))link=go('dropoff','반납 안내')
  else if(kind==='항공'||kind==='숙소')link=go('page:book','예약 정보')
  const mapped=mappedStop(row)
+ const stopTitle=mapped?anchor(row.L.link,readable(heading)+icon('external'),'stop-title'):readable(heading)
  const hours=mapped&&!start&&!end?'<div class="time"><small>'+ (index+1) +'번째</small></div>':
   '<div class="time"><strong>'+esc(start||'—')+'</strong>'+(end?'<small><span>~</span>'+esc(end)+'</small>':'')+'</div>'
  const marker='<div class="track" aria-hidden="true"><span class="dot">'+icon(iconName)+'</span></div>'
  const pen=row.D?.n?btn('edit-event:'+row.D.n,icon('edit'),'stop-edit',heading+' 일정 수정'):''
  const category='<div class="stop-kind"><span>'+esc(kind)+'</span>'+link+pen+'</div>'
  const info=(place?'<p class="stop-place">'+routeText(place)+'</p>':'')+(note?'<p class="stop-note">'+readable(note)+'</p>':'')
- return '<li data-row="'+esc(row.D?.n)+'" class="event ev-'+iconName+'">'+hours+marker+'<div class="stop">'+category+'<h3>'+readable(heading)+'</h3>'+info+(mapped?stopLinks(row,heading):'')+'</div></li>'
+ return '<li data-row="'+esc(row.D?.n)+'" class="event ev-'+iconName+'">'+hours+marker+'<div class="stop">'+category+'<h3>'+stopTitle+'</h3>'+info+(mapped?stopLinks(row,heading):'')+'</div></li>'
 }
 function itineraryCard(r,events){
  const choice=(v,label)=>'<button type="button" data-a="itinerary:'+v+'" aria-pressed="'+(itineraryView===v)+'" aria-controls="day-stops">'+label+'</button>'
@@ -660,7 +674,11 @@ function show(data){
  weatherAssist.attach(data.id,weatherTab(),data.stamp)
  favorites.attach(data.id)
  familyEditor.attach(data.id)
- if(first){day=Math.max(0,groups().findIndex(d=>md(V(d.r,'B'))===md(localDate())))}
+ if(first){
+  const dates=groups().map(d=>md(V(d.r,'B')))
+  const requested=md(new URLSearchParams(location.search).get('day')||'')
+  day=Math.max(0,dates.indexOf(requested&&dates.includes(requested)?requested:md(localDate())))
+ }
  return true
 }
 let inFlight

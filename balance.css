@@ -345,8 +345,12 @@ main>.text{padding:9px 14px}
 .stop .inline-photo{margin:9px 0 0;line-height:0}
 .stop .inline-photo img{aspect-ratio:2/1;object-fit:cover;max-height:220px}
 .stop .inline-photo small{line-height:1.5}
-.stop-links{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:var(--f13);margin:5px 0 -6px}
-.stop-links a{display:inline-flex;align-items:center;gap:4px;min-height:40px}
+.stop-title{color:inherit;font-weight:inherit}
+.stop-title svg{color:var(--blue);width:15px;height:15px;margin-left:3px;vertical-align:-1px}
+.stop-links{display:flex;gap:2px 6px;justify-content:space-between;max-width:260px;flex-wrap:wrap;font-size:var(--f13);margin:5px 0 -6px}
+.stop-links a{display:inline-flex;align-items:center;gap:3px;min-height:44px}
+.stop-links .stop-map{font-weight:750}
+.stop-links .stop-directions{background:var(--tint);padding:0 8px;border-radius:12px}
 .stop-links svg{width:16px;height:16px}
 .timeline[data-view=brief] .stop .inline-photo{display:none}
 .timeline[data-view=brief]{--row-top:10px}
