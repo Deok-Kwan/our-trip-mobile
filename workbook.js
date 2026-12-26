@@ -21,8 +21,20 @@ function unpack(bytes){
    }
    return cells[ref]
   }
+  // Google exports repeated literal links as shared formulas, and splits long
+  // URL strings at Excel's 255-character boundary. Only reuse constant links.
+  const stopLinks=new Map()
   for(const c of all(d,'c')){
-   const ref=attr(c,'r'),type=attr(c,'t'),f=val(c,'f'),fmt=formats[+attr(c,'s')],code=custom[fmt]||''
+   const ref=attr(c,'r'),type=attr(c,'t'),fmt=formats[+attr(c,'s')],code=custom[fmt]||''
+   let f=val(c,'f')
+   if(name==='여행 일정'&&/^[KLM]\d+$/.test(ref)){
+    f=f.replace(/"\s*&\s*"/g,'')
+    const formula=first(c,'f'),si=attr(formula,'si')
+    if(si&&attr(formula,'t')==='shared'){
+     if(/^HYPERLINK\("https:\/\/[^"]+",\s*"[^"]*"\)$/i.test(f))stopLinks.set(si,f)
+     else if(!f)f=stopLinks.get(si)||''
+    }
+   }
    let v=val(c,'v')
    if(type==='s')v=ss[+v]??''
    if(type==='inlineStr')v=val(c,'is')
