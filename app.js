@@ -67,7 +67,7 @@ function venueAlternative(c,t){
  return t?.rows[c.n]?.M?.link==='https://takimotokan.co.jp/ja/news/eventschedule/'?venueUrl:''
 }
 const displayPhoto=c=>recoveredPhotos.get(c)||photoSource(c)||c?.img||c?.link
-function media(c){
+function media(c,photoAlt=''){
  const url=photoSource(c)||c.link
  if(!/^https:\/\//i.test(url))return ''
  let u
@@ -85,7 +85,7 @@ function media(c){
  if(c.photo||/\.(jpe?g|png|gif|webp|avif)$/i.test(u.pathname)){
   const src=displayPhoto(c)
   const caption=src===venueUrl?venueCaption:url===tourPoster?'공식 투어 포스터':label.replace(/크게 보기/g,'').trim()
-  return '<figure class="inline-photo" data-tab="'+esc(c.photo?tabs.find(t=>t.cells[c.ref]===c)?.name:'')+'" data-ref="'+esc(c.ref)+'">'+(caption?'<figcaption>'+caption+'</figcaption>':'')+btn('image:'+src,'<img loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="'+(caption||'장소 사진')+'" src="'+esc(src)+'">','photo')+'<small hidden>'+icon('pin')+' 원본 사진을 표시할 수 없어요.</small></figure>'
+  return '<figure class="inline-photo" data-tab="'+esc(c.photo?tabs.find(t=>t.cells[c.ref]===c)?.name:'')+'" data-ref="'+esc(c.ref)+'">'+(caption?'<figcaption>'+caption+'</figcaption>':'')+btn('image:'+src,'<img loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="'+(esc(photoAlt)||caption||'장소 사진')+'" src="'+esc(src)+'">','photo')+'<small hidden>'+icon('pin')+' 원본 사진을 표시할 수 없어요.</small></figure>'
  }
  return ''
 }
@@ -272,7 +272,15 @@ let itineraryView='detail'
 function routeText(text){
  return text.split('→').map((part,i)=>i?'<span class="route-leg"><i aria-hidden="true">→</i> '+readable(part.trim())+'</span>':readable(part.trim())).join(' ')
 }
-function itineraryStop(row){
+// Optional itinerary columns K–M hold a photo, a Google Maps link and a related link.
+const mappedStop=row=>/^https:\/\/www\.google\.com\/maps\//i.test(row.L?.link||'')
+function stopLinks(row,heading){
+ const map=anchor(row.L.link,icon('pin')+'구글맵')
+ const extra=row.M?.link?anchor(row.M.link,esc(row.M.v||'상세 안내')+icon('external')):''
+ return (row.K?.photo?media(row.K,heading+' 사진 확대'):'')+
+  '<div class="stop-links" role="group" aria-label="'+esc(heading)+'">'+map+extra+'</div>'
+}
+function itineraryStop(row,index){
  const kind=V(row,'A'),start=V(row,'B'),end=V(row,'C'),place=V(row,'G'),note=V(row,'I')
  const iconName=({항공:'plane',이동:'route',렌터카:'car',숙소:'bed',공항:'ticket',휴식:'rest',관광:'camera',방문:'pin',식사:'rest',카페:'rest',체험:'camera'})[kind]||'pin'
  const original=V(row,'D'),suffix=kind==='렌터카'&&original.match(/\s*[〉›]\s*(사진\s*·\s*영상)\s*$/)
@@ -282,12 +290,14 @@ function itineraryStop(row){
  if(kind==='렌터카')link=go('page:car',suffix?suffix[1]:'수령 안내')
  else if(/렌터카\s*반납/.test(note))link=go('dropoff','반납 안내')
  else if(kind==='항공'||kind==='숙소')link=go('page:book','예약 정보')
- const hours='<div class="time"><strong>'+esc(start||'—')+'</strong>'+(end?'<small><span>~</span>'+esc(end)+'</small>':'')+'</div>'
+ const mapped=mappedStop(row)
+ const hours=mapped&&!start&&!end?'<div class="time"><small>'+ (index+1) +'번째</small></div>':
+  '<div class="time"><strong>'+esc(start||'—')+'</strong>'+(end?'<small><span>~</span>'+esc(end)+'</small>':'')+'</div>'
  const marker='<div class="track" aria-hidden="true"><span class="dot">'+icon(iconName)+'</span></div>'
  const pen=row.D?.n?btn('edit-event:'+row.D.n,icon('edit'),'stop-edit',heading+' 일정 수정'):''
  const category='<div class="stop-kind"><span>'+esc(kind)+'</span>'+link+pen+'</div>'
  const info=(place?'<p class="stop-place">'+routeText(place)+'</p>':'')+(note?'<p class="stop-note">'+readable(note)+'</p>':'')
- return '<li data-row="'+esc(row.D?.n)+'" class="event ev-'+iconName+'">'+hours+marker+'<div class="stop">'+category+'<h3>'+readable(heading)+'</h3>'+info+'</div></li>'
+ return '<li data-row="'+esc(row.D?.n)+'" class="event ev-'+iconName+'">'+hours+marker+'<div class="stop">'+category+'<h3>'+readable(heading)+'</h3>'+info+(mapped?stopLinks(row,heading):'')+'</div></li>'
 }
 function itineraryCard(r,events){
  const choice=(v,label)=>'<button type="button" data-a="itinerary:'+v+'" aria-pressed="'+(itineraryView===v)+'" aria-controls="day-stops">'+label+'</button>'
@@ -303,11 +313,14 @@ function plan(){
  day=Math.min(day,days.length-1)
  const {r,events}=days[day],date=md(V(r,'B'))
  const nearby=[...places(0),...places(1)].filter(p=>date&&md(V(p,'A'))===date)
+ const suggestions=nearby.length?title('이날 가볼 곳',nearby.length+'곳')+gallery(nearby)+nearby.map(placeCard).join(''):''
+ const fold=suggestions&&events.some(mappedStop)
  return '<section class="hero"><div><b>'+esc(daysLeft())+'</b> '+esc(V(t.rows[1],'I'))+'</div><h1>'+esc(V(t.rows[1],'A'))+'</h1><p>'+tripDates(V(t.rows[1],'E'))+'</p></section>'+
  wallet.shortcuts()+(day===0?parking.card():'')+'<section class="day-overview surface"><div class="days">'+days.map(({r},i)=>btn('day:'+i,'<span class="day-index">'+esc(V(r,'A'))+'</span><strong>'+esc((md(V(r,'B'))||V(r,'B')).split('/').at(-1))+'</strong><span class="weekday">'+esc(V(r,'B').match(/[월화수목금토일]/)?.[0]||'')+'</span>',i===day?'chosen':'')).join('')+'</div>'+
  '<div class="route"><h2>'+routeText(V(r,'D'))+'</h2><div>'+icon('bed')+'<span>'+readable(V(r,'G'))+'</span></div></div>'+
  '<div class="wx-stops" role="group" aria-label="'+esc(date+' 날씨')+'">'+stopWeather(r)+'</div>'+
- '</section>'+itineraryCard(r,events)+(nearby.length?title('이날 가볼 곳',nearby.length+'곳')+gallery(nearby)+nearby.map(placeCard).join(''):'')+
+ '</section>'+itineraryCard(r,events)+
+ (fold?'<details class="card"><summary>주변 가볼 곳 더 보기 · '+nearby.length+'곳</summary>'+suggestions+'</details>':suggestions)+
  rawButton(t)
 }
 function values(r,cols,copy=false){return cols.split('').map(k=>field(r?.[k],copy)).filter(Boolean).join('<br>')}
