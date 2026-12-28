@@ -28,6 +28,17 @@ const returnPass=(()=>{
  const year=()=>V(trip()?.rows[1],'E').match(/\d{4}/)?.[0]
  const ready=c=>!!(year()&&booking(c).number&&md(booking(c).date))
  const normalize=s=>(s||'').toUpperCase().replace(/[^A-Z]/g,'')
+ // The manifest and a boarding pass may use different honorifics.
+ // Never associate a ticket with a person by file position.
+ function passenger(c,label){
+  const name=normalize(label)
+  const ids=c.info.people.map((p,i)=>{
+   const en=normalize(p.en)
+   const base=en.replace(/(MRS|MISS|MSTR|MS|MR|CHD)$/,'')
+   return base&&[en,base,base+'MR',base+'MS',base+'MRS',base+'MSTR',base+'MISS',base+'CHD'].includes(name)?i:-1
+  }).filter(i=>i>=0)
+  return ids.length===1?ids[0]:-1
+ }
  function match(c,f,data){
   // IATA BCBP fixed-width fields. Reject unrecognised or wrong-leg codes.
   if(!/^M[1-9]/.test(data)||data.length<53)return
@@ -40,16 +51,11 @@ const returnPass=(()=>{
   if(!date||!y)return
   const [m,d]=date.split('/').map(Number)
   if(Number(field(44,3))!==(Date.UTC(+y,m-1,d)-Date.UTC(+y,0,0))/86400000)return
-  const name=normalize(field(2,20))
-  const ids=c.info.people.map((p,i)=>{
-   const en=normalize(p.en)
-   const base=en.replace(/(MRS|MISS|MSTR|MS|MR|CHD)$/,'')
-   return base&&[en,base,base+'MR',base+'MS',base+'MRS',base+'MSTR',base+'MISS',base+'CHD'].includes(name)?i:-1
-  }).filter(i=>i>=0)
-  if(ids.length!==1)return
+  const i=passenger(c,field(2,20))
+  if(i<0)return
   const locator=field(23,7).toUpperCase(),ref=reference()
   const otherBooking=!!ref&&/^[A-Z0-9]{6}$/.test(locator)&&locator!==ref
-  return {i:ids[0],seat:field(48,4).replace(/^0+/,'')||'원본 확인',otherBooking}
+  return {i,seat:field(48,4).replace(/^0+/,'')||'원본 확인',otherBooking}
  }
  async function bytes(canvas,mime='image/png'){
   const blob=await new Promise(ok=>canvas.toBlob(ok,mime,.96))
@@ -141,5 +147,5 @@ const returnPass=(()=>{
    await task?.destroy()
   }
  }
- return {booking,read,ready,reference,accept}
+ return {booking,read,ready,reference,accept,passenger}
 })()

@@ -3,6 +3,8 @@
 // link stays on the device. The spreadsheet address alone cannot open it.
 const tripVault=(()=>{
  const rootFile='e3584639aa68742041a5f1d9.bin'
+ const sharedFile='413c48c6326731a407af7d14.bin'
+ const sharedTag='shared-return-v1'
  const encode=s=>new TextEncoder().encode(s)
  const prefix=book=>'wallet/v1/'+book+'/'
  // Avoid storing passenger names alongside encrypted QR images.
@@ -43,12 +45,45 @@ const tripVault=(()=>{
   const bytes=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:info},key,data)
   return new Blob([salt,iv,bytes]).arrayBuffer()
  }
+ // The first 76 bytes are a 32-byte content key sealed like any other
+ // family document (16 salt + 12 IV + 32 key + 16 authentication tag).
+ // The whole header is also authenticated with the document payload.
+ async function openReturns(c,data){
+  if(data.byteLength<=104)throw Error('corrupt')
+  const header=data.slice(0,76)
+  const raw=await unlock(c,sharedTag,header)
+  const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt'])
+  new Uint8Array(raw).fill(0)
+  return crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(76,88),additionalData:header},key,data.slice(88))
+ }
+ function sharedPasses(c,entries){
+  const results=new Map(),flight=c.info.flight
+  for(let n=0;n<c.info.people.length;n++){
+   const files={}
+   for(const name of ['meta.json','qr.png','page.jpg','source.pdf']){
+    const bytes=entries[n+'/'+name]
+    if(!bytes?.length)throw Error('corrupt')
+    files[name]=bytes
+   }
+   const meta=JSON.parse(new TextDecoder().decode(files['meta.json']))
+   let i=returnPass.passenger(c,meta.label)
+   // Some saved profiles use given-name-first instead of SURNAME/GIVEN.
+   if(i<0&&/^[A-Z ]+\/[A-Z ]+$/.test(meta.label)){
+    const [family,given]=meta.label.split('/')
+    i=returnPass.passenger(c,given+family)
+   }
+   if(i<0||results.has(i)||meta.flight?.fromCode!==flight.toCode||meta.flight.toCode!==flight.fromCode)throw Error('mismatch')
+   results.set(i,files)
+  }
+  return results
+ }
  async function readPack(c,tag,file,data){
   const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',data))
   if(Array.from(digest.slice(0,12),v=>v.toString(16).padStart(2,'0')).join('')+'.bin'!==file)throw Error('corrupt')
   let opened
-  try{opened=await unlock(c,tag,data)}catch{throw Error('locked')}
+  try{opened=tag===sharedTag?await openReturns(c,data):await unlock(c,tag,data)}catch{throw Error('locked')}
   const entries=fflate.unzipSync(new Uint8Array(opened))
+  if(tag===sharedTag)return sharedPasses(c,entries)
   if(tag==='index'){
    const info=JSON.parse(new TextDecoder().decode(entries['info.json']))
    if(!info.people.length||!info.groups.every(g=>validFile(g.asset)))throw Error('corrupt')
@@ -87,7 +122,13 @@ const tripVault=(()=>{
    }
    if(!current(c))return
    c.packs[tag]=entries
-   if(tag==='index'){
+   if(tag===sharedTag){
+    // Do not replace a ticket already registered or updated on this device.
+    const pack=c.packs.inbound
+    for(const [i,files] of entries){
+     if(!pack.info.people[i].flight)applyPass(pack,i,files,true)
+    }
+   }else if(tag==='index'){
     await Promise.all(entries.info.people.map(async(p,i)=>{
      const tag='arrival/'+p.en
      try{
@@ -111,16 +152,20 @@ const tripVault=(()=>{
     if(!current(c))return
     c.packs.inbound=inbound
     c.info=entries.info
-    for(const g of c.info.groups)load(c,g.key,g.asset)
+    loadDocuments(c)
    }
   }catch(e){c.errors[tag]=e.message==='locked'?'locked':'network'}
   finally{clearTimeout(timer);c.controllers.delete(controller);c.fetching.delete(tag);changed(c)}
+ }
+ function loadDocuments(c){
+  if(sharedFile)load(c,sharedTag,sharedFile)
+  for(const g of c.info.groups)load(c,g.key,g.asset)
  }
  function retry(){
   const c=session
   if(!current(c)||!c.master)return
   if(!c.info)load(c,'index',rootFile)
-  else for(const g of c.info.groups)load(c,g.key,g.asset)
+  else loadDocuments(c)
  }
  function detach(){
   const c=session
@@ -132,7 +177,7 @@ const tripVault=(()=>{
   if(!id){detach();return}
   if(current(session)&&session.token===token)return
   detach()
-  const c=session={book:id,token,controllers:new Set(),fetching:new Set(),saved:new Set(),
+  const c=session={book:id,token,sharedTag:sharedFile?sharedTag:null,controllers:new Set(),fetching:new Set(),saved:new Set(),
    errors:{},packs:{},info:null,local:{},bad:{}}
   if(!token){changed(c);return}
   if(!window.crypto?.subtle){c.errors.index='unsupported';changed(c);return}
@@ -154,7 +199,7 @@ const tripVault=(()=>{
   delete c.bad[index]
   changed(c)
  }
- function applyPass(pack,i,files){
+ function applyPass(pack,i,files,shared=false){
   const p=pack.info.people[i]
   const meta=JSON.parse(new TextDecoder().decode(files['meta.json']))
   if(!files['qr.png']||!files['page.jpg']||!meta.flight)throw Error('invalid')
@@ -163,7 +208,7 @@ const tripVault=(()=>{
   pack['pass'+i+'.pdf']=files['source.pdf']
   pack.original=pack.original||{}
   pack.original[i]=files['source.img']?new Blob([files['source.img']],{type:new TextDecoder().decode(files['type.txt'])}):null
-  p.seat=meta.seat;p.flight=meta.flight;p.page=meta.page;p.damaged=false
+  p.seat=meta.seat;p.flight=meta.flight;p.page=meta.page;p.damaged=false;p.shared=shared
  }
  async function savePass(c,i,files){
   if(!current(c)||!c.info?.people[i])throw Error('changed')

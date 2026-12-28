@@ -41,7 +41,7 @@ const wallet=(()=>{
   if(c.errors.index==='locked')return mark('lock')+'가족 링크 확인 필요'
   if(Object.keys(c.errors).length)return '일부 서류를 가져오지 못했어요'
   if(!c.info||c.fetching.size)return mark('sync')+'서류 저장 중'
-  if(c.saved.size!==c.info.groups.length+1)return '기기 저장 공간을 확인하세요'
+  if(c.saved.size!==c.info.groups.length+(c.sharedTag?2:1))return '기기 저장 공간을 확인하세요'
   return mark('check')+'서류 저장 완료'
  }
  function refresh(){
@@ -119,8 +119,9 @@ const wallet=(()=>{
  }
  function people(c,seat=false){
   const passengers=seat?c.packs[leg].info.people:c.info.people
+  const empty=leg==='inbound'&&c.fetching.has(c.sharedTag)?'확인 중':'미등록'
   return '<div class="wa-people" role="group" aria-label="가족 선택">'+passengers.map((p,i)=>
-   '<button type="button" data-wallet="who-'+i+'" aria-pressed="'+(i===who)+'"><b>'+esc(p.name)+'</b>'+(seat?'<span>'+esc(p.seat||'미등록')+'</span>':'')+'</button>').join('')+'</div>'
+   '<button type="button" data-wallet="who-'+i+'" aria-pressed="'+(i===who)+'"><b>'+esc(p.name)+'</b>'+(seat?'<span>'+esc(p.seat||empty)+'</span>':'')+'</button>').join('')+'</div>'
  }
  function savePdf(bytes,name){
   return '<a class="wa-pdf" download="'+esc(name)+'.pdf" href="'+url(bytes,'application/pdf')+'" target="_blank" rel="noopener noreferrer">'+mark('down')+'원본 PDF</a>'
@@ -134,15 +135,25 @@ const wallet=(()=>{
  function returnTools(c,ready){
   const pack=c.packs.inbound,people=pack.info.people
   const count=people.filter(p=>p.flight).length
-  const heading='<div class="wa-sub"><h3>귀국 탑승권</h3><small>'+count+' / '+people.length+'명 등록</small></div>'
-  if(!returnPass.ready(c))return heading+'<p class="wa-tip" data-wa-booking role="status">탑승권을 추가하려면 인터넷에 연결해 귀국편 예약 정보를 동기화해 주세요.</p>'
+  const title=people[who].shared?'가족 공유 탑승권':'귀국 탑승권'
+  const heading='<div class="wa-sub"><h3>'+title+'</h3><small>'+count+' / '+people.length+'명 등록</small></div>'
+  if(c.fetching.has(c.sharedTag))return heading+sharedProgress(c)
+  const warning=c.errors[c.sharedTag]?'<p class="wa-tip" role="status">가족 공유본을 불러오지 못했어요. 인터넷 연결 후 다시 시도해 주세요.</p>':''
+  if(!returnPass.ready(c)){
+   if(count===people.length)return heading+warning+'<span hidden data-wa-booking></span>'
+   return heading+warning+'<p class="wa-tip" data-wa-booking role="status">탑승권을 추가하려면 인터넷에 연결해 귀국편 예약 정보를 동기화해 주세요.</p>'
+  }
   const message=c.scanning?c.progress:c.scanResult
   const state=message?'<p class="wa-tip" role="status">'+esc(message)+'</p>':''
   const upload=control('passfile',mark('file')+(ready?'탑승권 추가 · 교체':'귀국 탑승권 등록'),'wa-primary')
   const inspect=control('scanpass','기존 PDF 확인','wa-plain')
-  return heading+
+  const note=c.packs[c.sharedTag]?'가족 공유본은 기존 가족 링크로 열 수 있어요. 직접 교체한 탑승권은 이 기기에만 저장됩니다.':'탑승권 PDF나 QR 캡처를 한 번에 선택할 수 있어요. 직접 등록한 파일은 이 기기에만 암호화해 저장되며 연결 해제 시 삭제돼요.'
+  return heading+warning+
    state+(c.scanning?'':'<div class="wa-row">'+upload+(count<people.length?inspect:'')+'</div>')+
-   '<div class="wa-private">'+mark('lock')+'<span>가족의 탑승권 PDF나 QR 캡처를 한 번에 선택할 수 있어요. 이 기기에만 암호화해 저장되며 연결 해제 시 삭제돼요.</span></div>'
+   '<div class="wa-private">'+mark('lock')+'<span>'+note+'</span></div>'
+ }
+ function sharedProgress(c){
+  return '<p class="wa-tip" data-wa-pending="'+c.sharedTag+'" role="status">가족이 공유한 귀국 탑승권을 열고 있어요…</p>'
  }
  function airlineLinks(){
   const copy=returnPass.reference()?control('airref',mark('copy')+'예약번호 복사','wa-plain'):''
@@ -249,7 +260,8 @@ const wallet=(()=>{
  function pass(c){
   const a=c.packs[leg],p=a.info.people[who],f=p.flight||a.info.flight,i=who
   const top=flightTabs(c)+people(c,true)
-  if(leg==='inbound'&&!c.checkedOld&&!c.scanning&&returnPass.ready(c)){
+  if(leg==='inbound'&&!f&&c.fetching.has(c.sharedTag))return top+sharedProgress(c)
+  if(leg==='inbound'&&!c.sharedTag&&!c.checkedOld&&!c.scanning&&returnPass.ready(c)){
    c.checkedOld=true
    if(!a.info.people.some(q=>q.flight))queueMicrotask(()=>scanExisting(c))
   }
