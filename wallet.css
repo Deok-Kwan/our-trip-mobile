@@ -206,8 +206,11 @@ html dialog.wa,html[data-stack] dialog.wa{
 .wa-missing{margin:14px;padding:13px 12px;text-align:center;background:var(--soft);border-radius:14px;font-size:var(--f14)}
 .wa-missing p{color:var(--muted);font-size:var(--f13);margin:5px 0}
 .wa-missing .wa-deadline{color:var(--accent);font-weight:680;font-variant-numeric:tabular-nums}
-.wa-missing .wa-row{margin-top:10px}
-.wa-missing .wa-row>*{flex:1 1 108px;gap:4px;min-width:0;padding-inline:5px}
-.wa-missing svg{width:16px;height:16px}
+.wa-airline{margin-top:10px}
+.wa-airline .wa-row>*{flex:1 1 108px;gap:4px;min-width:0;padding-inline:5px}
+.wa-airline svg{width:16px;height:16px}
+.wa-manual{display:flex;align-items:center;flex-wrap:wrap;gap:7px;justify-content:center;margin-top:8px;font-size:var(--f13)}
+.wa-manual input{user-select:text;-webkit-user-select:text;width:9ch;text-align:center;padding:6px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:8px;font-size:16px}
+.wa .wa-tip[role=status]{white-space:pre-line;overflow-wrap:anywhere}
 .wa-missing p{word-break:keep-all;overflow-wrap:anywhere}
 .wa-legs+.wa-people{margin-top:9px}

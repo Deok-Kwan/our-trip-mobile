@@ -408,10 +408,10 @@ const familyEditor=(()=>{
    savePlan(ui,dataToSave,op)
   }
  }
- function open(action,v){
+ function open(action,v,afterJoin=null){
   if(!id||!tabs.length||dialog?.open)return
   const next=()=>action==='new-place'?placeForm():planForm(action==='edit-event'?Number(v):0)
-  if(!scope()||action==='join-editor')return linkPrompt(action==='join-editor'?null:next)
+  if(!scope()||action==='join-editor')return linkPrompt(action==='join-editor'?afterJoin:next)
   next()
  }
  function settings(){

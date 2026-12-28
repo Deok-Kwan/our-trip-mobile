@@ -33,6 +33,7 @@ const anchor=(url,label,cls='')=>/^https?:\/\//i.test(url)?'<a href="'+esc(url)+
 const {key,get,set,parse:idFrom}=tripLink
 let id=tripLink.standalone?tripLink.installedId():tripLink.current||idFrom(get('id'))||tripLink.pending(),tabs=[],stamp=0,busy=false,failed=false,saved=false,db,day=0,page='plan',section=0,sub=0,filter='',star=false,selected=0,epoch=0,toastTimer
 tripLink.take(id)
+let requestedReturn=new URLSearchParams(location.search).get('wallet')==='return'
 const orig=()=> 'https://docs.google.com/spreadsheets/d/'+id+'/edit'
 const V=(r,k)=>r?.[k]?.v||''
 const tab=name=>tabs.find(t=>t.name===name)
@@ -584,7 +585,8 @@ function allTabs(){return title('전체 시트')+tabs.map(t=>btn('raw:'+t.index,
 function connect(){
  const hero='<section class="hero"><div>FAMILY TRIP</div><h1>삿포로 여행</h1><p>가족의 일정을 한눈에</p></section>'+(tripVault.state?.info?wallet.shortcuts():'')
  if(busy)return hero+'<article role="status"><h2>여행 일정을 불러오고 있어요</h2><p>처음 연결할 때는 잠시 걸릴 수 있어요.</p></article>'
- return hero+parking.card()+'<article><h2>'+(failed?'시트를 불러오지 못했어요':'가족 일정 연결')+'</h2><p>가족이 보낸 설치 링크나 공유 시트 주소를 붙여넣으세요. 첫 연결 후에는 이 기기에 일정이 저장돼요.</p><input type="url" id="url" placeholder="설치 링크 또는 시트 주소" aria-label="가족 설치 링크 또는 공유 시트 주소" autocomplete="off" spellcheck="false">'+btn('connect','연결하기','primary')+(id?btn('sync','다시 시도','wide')+anchor(orig(),'원본에서 권한 확인 ↗'):'')+'</article>'+install()
+ if(requestedReturn&&!id)return hero+'<article><h2>귀국편 탑승권</h2><p>새 브라우저에서는 가족 설치 링크가 필요해요.</p><p>'+esc(wallet.linkHelp)+'</p><input id="url" type="url" placeholder="가족 설치 링크" aria-label="가족 설치 링크" autocomplete="off" autocapitalize="off" spellcheck="false">'+btn('connect','연결하고 귀국편 열기','primary')+'</article>'
+ return hero+parking.card()+'<article><h2>'+(failed?'시트를 불러오지 못했어요':'가족 일정 연결')+'</h2><p>탑승권을 열려면 가족 설치 링크를 붙여넣으세요. 시트 주소만으로는 탑승권을 열 수 없어요.</p><input type="url" id="url" placeholder="설치 링크 또는 시트 주소" aria-label="가족 설치 링크 또는 공유 시트 주소" autocomplete="off" spellcheck="false">'+btn('connect','연결하기','primary')+(id?btn('sync','다시 시도','wide')+anchor(orig(),'원본에서 권한 확인 ↗'):'')+'</article>'+install()
 }
 function install(){
  const url=tripLink.link(id,true)
@@ -614,6 +616,10 @@ function render(reset=false){
  if(page==='find'){favorites.status();familyEditor.additions.notifyErrors()}
  if(reset)window.scrollTo(0,0)
  if(tabs.length||!id||failed)document.getElementById('arrival')?.dispatchEvent(new CustomEvent('trip-ready',{detail:{failed}}))
+ if(requestedReturn&&tripVault.state){
+  requestedReturn=false
+  wallet.openReturn()
+ }
 }
 function settings(){
  popup('삿포로 여행',btn('reading','글자 크기와 굵기 <strong class="size-value">'+reading.size+'%</strong>'+icon('arrow'),'wide read-option')+'<article><b>최근 동기화 · '+esc(dateString(stamp))+'</b><p>'+(saved?'이 기기에 시트와 삽입 사진 저장됨':'기기 저장 실패')+'<br>'+(navigator.serviceWorker?.controller?'오프라인 실행 준비 완료':'오프라인 실행 미확인')+'<br>웹 사진, 지도, YouTube 영상은 인터넷이 필요합니다.</p><div class="wa-setting" data-wa-status>'+wallet.status()+'</div>'+familyEditor.settings()+btn('sync','지금 동기화','primary')+anchor(orig(),'원본 시트에서 수정 ↗','wide')+'</article>'+btn('motion',get('still')==='1'?'배경 움직임 켜기':'배경 움직임 끄기','wide')+install()+allTabs()+'<p>연결을 해제하면 이 기기의 여행 정보와 편집 연결, 찜 정보, 저장한 서류와 입국 QR이 삭제됩니다. 원본 시트와 가족에게 공유한 찜은 유지돼요. 지울 찜은 먼저 해제하세요.</p>'+btn('forget','이 기기에서 연결 해제','wide'))
@@ -797,6 +803,7 @@ document.addEventListener('click',async e=>{
  }
  if(a==='connect'){
  const invitation=tripLink.split($('#url').value),next=invitation.id
+ if(requestedReturn&&!invitation.token)return toast('탑승권이 열리는 기기에서 복사한 가족 설치 링크를 붙여넣으세요.')
  if(!next)return toast('가족 설치 링크나 시트 주소를 확인하세요')
  if(busy)return toast('연결 중입니다')
  tripLink.keep(next,invitation.token)

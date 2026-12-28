@@ -9,6 +9,14 @@ const returnPass=(()=>{
   const code=V(row,'C').trim().toUpperCase()
   return /^[A-Z0-9]{6}$/.test(code)?code:''
  }
+ // Some phone file pickers omit the MIME type for images saved in Files.
+ const images={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',heic:'image/heic',heif:'image/heif'}
+ const accept=['application/pdf','.pdf',...new Set(Object.values(images)),...Object.keys(images).map(ext=>'.'+ext)].join(',')
+ function imageType(file){
+  if(file.type&&file.type!=='application/octet-stream')return file.type.toLowerCase()
+  const ext=file.name?.match(/\.(png|jpe?g|webp|heic|heif)$/i)?.[1]
+  return ext?images[ext.toLowerCase()]:''
+ }
  function booking(c){
   const t=tab('예약 정보')
   const row=t?.nums.map(i=>t.rows[i]).find(r=>V(r,'A').trim()==='귀국')
@@ -39,7 +47,9 @@ const returnPass=(()=>{
    return base&&[en,base,base+'MR',base+'MS',base+'MRS',base+'MSTR',base+'MISS',base+'CHD'].includes(name)?i:-1
   }).filter(i=>i>=0)
   if(ids.length!==1)return
-  return {i:ids[0],seat:field(48,4).replace(/^0+/,'')||'원본 확인'}
+  const locator=field(23,7).toUpperCase(),ref=reference()
+  const otherBooking=!!ref&&/^[A-Z0-9]{6}$/.test(locator)&&locator!==ref
+  return {i:ids[0],seat:field(48,4).replace(/^0+/,'')||'원본 확인',otherBooking}
  }
  async function bytes(canvas,mime='image/png'){
   const blob=await new Promise(ok=>canvas.toBlob(ok,mime,.96))
@@ -84,7 +94,7 @@ const returnPass=(()=>{
    preview??=await bytes(canvas,'image/jpeg')
    const files={...source,'meta.json':new TextEncoder().encode(JSON.stringify(meta)),
     'qr.png':await cropPass(canvas,qr),'page.jpg':preview}
-   yield {i:found.i,files}
+   yield {i:found.i,otherBooking:found.otherBooking,files}
   }
  }
  async function* read(c,file,stats){
@@ -111,9 +121,10 @@ const returnPass=(()=>{
      page.cleanup()
     }
    }else{
-    if(!/^image\/(png|jpeg|webp|heic|heif)$/.test(file.type))throw Error('type')
+    const type=imageType(file)
+    if(!Object.values(images).includes(type))throw Error('type')
     const img=new Image()
-    src=URL.createObjectURL(file);img.src=src
+    src=URL.createObjectURL(type===file.type?file:file.slice(0,file.size,type));img.src=src
     await img.decode()
     const w=img.naturalWidth,h=img.naturalHeight
     if(w*h>40000000)throw Error('size')
@@ -121,7 +132,7 @@ const returnPass=(()=>{
     canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale)
     ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height)
     ctx.drawImage(img,0,0,canvas.width,canvas.height)
-    const source={'source.img':new Uint8Array(await file.arrayBuffer()),'type.txt':new TextEncoder().encode(file.type)}
+    const source={'source.img':new Uint8Array(await file.arrayBuffer()),'type.txt':new TextEncoder().encode(type)}
     yield* readPage(c,f,canvas,source,1,stats)
    }
   }finally{
@@ -130,5 +141,5 @@ const returnPass=(()=>{
    await task?.destroy()
   }
  }
- return {booking,read,ready,reference}
+ return {booking,read,ready,reference,accept}
 })()
