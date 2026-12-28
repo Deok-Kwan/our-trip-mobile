@@ -2,6 +2,13 @@
 // All ticket processing stays in the family member's browser. Only the airline's
 // original pixels are displayed. Never manufacture a code from a reservation.
 const returnPass=(()=>{
+ // Keep the reservation locator out of URLs, static assets and QR storage.
+ function reference(){
+  const t=tab('예약 정보')
+  const row=t?.nums.map(i=>t.rows[i]).find(r=>V(r,'A').replace(/\s/g,'')==='항공예약번호')
+  const code=V(row,'C').trim().toUpperCase()
+  return /^[A-Z0-9]{6}$/.test(code)?code:''
+ }
  function booking(c){
   const t=tab('예약 정보')
   const row=t?.nums.map(i=>t.rows[i]).find(r=>V(r,'A').trim()==='귀국')
@@ -70,6 +77,7 @@ const returnPass=(()=>{
   stats.pages++
   let preview
   for(const qr of codes(canvas)){
+   if(qr.data&&qr.data.trim()===reference()){stats.reservation=true;continue}
    const found=match(c,f,qr.data)
    if(!found)continue
    const meta={seat:found.seat,flight:f,page}
@@ -122,5 +130,5 @@ const returnPass=(()=>{
    await task?.destroy()
   }
  }
- return {booking,read,ready}
+ return {booking,read,ready,reference}
 })()

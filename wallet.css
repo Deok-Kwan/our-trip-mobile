@@ -203,7 +203,11 @@ html dialog.wa,html[data-stack] dialog.wa{
  .wa-route>div{font-size:var(--f12)}
  .wa-ticket .wa-code img{width:clamp(144px,28dvh,165px)}
 }
-.wa-missing{margin:14px;padding:15px 12px 3px;text-align:center;background:var(--soft);border-radius:14px;font-size:var(--f14)}
+.wa-missing{margin:14px;padding:13px 12px;text-align:center;background:var(--soft);border-radius:14px;font-size:var(--f14)}
 .wa-missing p{color:var(--muted);font-size:var(--f13);margin:5px 0}
-.wa-missing .wa-guide{margin-top:4px}
+.wa-missing .wa-deadline{color:var(--accent);font-weight:680;font-variant-numeric:tabular-nums}
+.wa-missing .wa-row{margin-top:10px}
+.wa-missing .wa-row>*{flex:1 1 108px;gap:4px;min-width:0;padding-inline:5px}
+.wa-missing svg{width:16px;height:16px}
+.wa-missing p{word-break:keep-all;overflow-wrap:anywhere}
 .wa-legs+.wa-people{margin-top:9px}

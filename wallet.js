@@ -141,15 +141,25 @@ const wallet=(()=>{
   const inspect=control('scanpass','기존 PDF 확인','wa-plain')
   return '<div class="wa-sub"><h3>귀국 탑승권</h3><small>'+count+' / '+people.length+'명 등록</small></div>'+
    state+(c.scanning?'':'<div class="wa-row">'+upload+(count<people.length?inspect:'')+'</div>')+
-   '<div class="wa-private">'+mark('lock')+'<span>원본 PDF나 QR이 포함된 캡처를 선택하세요. 이 기기에만 암호화해 저장되며 연결 해제 시 삭제돼요.</span></div>'
+   '<div class="wa-private">'+mark('lock')+'<span>가족의 탑승권 PDF나 QR 캡처를 한 번에 선택할 수 있어요. 이 기기에만 암호화해 저장되며 연결 해제 시 삭제돼요.</span></div>'
+ }
+ function checkinInfo(f){
+  const copy=returnPass.reference()?control('airref',mark('copy')+'예약번호 복사','wa-plain'):''
+  const link=anchor('https://www.jinair.com/','진에어 열기 '+mark('external'),'wa-open')
+  const [hour,minute]=f.depart.split(':').map(Number)
+  const before=n=>new Date(Date.UTC(2000,0,1,hour,minute-n)).toISOString().slice(11,16)
+  const schedule=f.fromCode==='CTS'&&f.toCode==='PUS'&&/^LJ/i.test(f.number)&&Number.isFinite(minute)?
+   '<p class="wa-deadline">모바일 마감 '+before(90)+' · 공항 수속 마감 '+before(50)+'</p>':''
+  return schedule+'<p>진에어에서 <b>체크인</b>을 누르고 예약번호와 영문 이름으로 가족을 조회하세요.</p>'+
+   '<div class="wa-row">'+copy+link+'</div>'
  }
  function pendingPass(c,p){
   const f=returnPass.booking(c)
   return '<section class="wa-ticket" aria-label="귀국편 예약 정보">'+flightHeader(f)+
    '<div class="wa-name"><div><h3>'+esc(p.name)+'</h3><span>'+esc(p.en)+'</span></div><small>예약 정보</small></div>'+
    '<div class="wa-stub"><div><small>출발</small><b>'+esc(f.depart||'—')+'</b></div><div><small>도착 예정</small><b>'+esc(f.arrive||'—')+'</b></div></div>'+
-   '<div class="wa-missing"><b>'+(p.damaged?'저장된 파일을 다시 등록해 주세요':'귀국 탑승권 미등록')+'</b><p>탑승 시 진에어에서 발급한 탑승권이 필요해요.</p>'+
-   anchor('https://www.jinair.com/','진에어 체크인 · 예약 조회 '+mark('external'),'wa-guide')+'</div></section>'
+   '<div class="wa-missing"><b>'+(p.damaged?'저장된 파일을 다시 등록해 주세요':'귀국 탑승권 미등록')+'</b>'+
+   checkinInfo(f)+'</div></section>'
  }
  async function scanPasses(c,files,existing=false){
   if(c.scanning||!c.info||!files.length)return
@@ -175,6 +185,7 @@ const wallet=(()=>{
    const messages={storage:'기기 저장 공간을 확인한 뒤 다시 등록해 주세요.',booking:'예약 정보를 동기화한 뒤 다시 확인하세요.',size:'16MB 이하, 16쪽 이하의 파일을 선택하세요.'}
    c.scanResult=[existing&&stats.pages?'기존 PDF '+stats.pages+'쪽을 확인했어요.':'',saved.size?saved.size+'명의 귀국 탑승권을 저장했어요.':'',skipped?'이미 등록된 탑승권은 유지했어요.':'',
     failed?messages[problem]||'일부 파일을 열지 못했어요. 선명한 QR 캡처를 등록해 주세요.':
+    !saved.size&&!skipped&&stats.reservation?'예약번호 QR을 확인했어요. 진에어에서 체크인 후 발급된 탑승권을 선택해 주세요.':
     !saved.size&&!skipped?'일치하는 귀국편 QR을 찾지 못했어요. 진에어에서 받은 귀국 탑승권을 등록해 주세요.':''].filter(Boolean).join(' ')
   }finally{
    c.scanning=false
@@ -406,6 +417,13 @@ const wallet=(()=>{
     section=action;group='';screen='list';draw(false,action);return
    case 'passfile':return choosePass(instance)
    case 'scanpass':return scanExisting(instance)
+   case 'airref':{
+    const ref=returnPass.reference()
+    if(!instance.info||!ref||section!=='pass'||leg!=='inbound')return
+    try{await navigator.clipboard.writeText(ref);notify('진에어 예약번호를 복사했어요.')}
+    catch{notify('예약 메뉴의 탑승자 항목에서 예약번호를 확인해 주세요.')}
+    return
+   }
    case 'leg':
     if(section!=='pass'||(v!=='inbound'&&v!=='index'))return
     leg=v;screen='list';draw(false,action+'-'+v);return
