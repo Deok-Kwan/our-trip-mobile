@@ -671,6 +671,7 @@ function show(data){
   if(prev&&fingerprints.get(t)===fingerprints.get(prev)){dispose([t]);parsed[t.index]=prev}
  }
  sheetImages.clear();dispose(tabs.filter(t=>parsed[t.index]!==t));tabs=parsed;signature=next
+ wallet.refresh()
  weatherAssist.attach(data.id,weatherTab(),data.stamp)
  favorites.attach(data.id)
  familyEditor.attach(data.id)
@@ -785,7 +786,7 @@ document.addEventListener('click',async e=>{
  }
  if(a==='search'){popup('전체 검색','<input id="query" type="search" placeholder="장소, 항공편, 예약 정보" aria-label="검색어"><div id="results"></div>');$('#query').oninput=e=>search(e.target.value);$('#query').focus();return search('')}
  if(a==='image')return popup(v===tourPoster?'공식 투어 포스터':'안내 사진','<img class="zoom" src="'+esc(v)+'" alt="확대 사진">')
- if(a==='forget')return popup('연결을 해제할까요?','<p>이 기기에 저장한 입국 QR도 삭제돼요. 필요한 사진은 따로 보관하세요.</p>'+btn('clear','저장 정보 삭제','primary')+btn('close','취소','wide'))
+ if(a==='forget')return popup('연결을 해제할까요?','<p>이 기기에 저장한 귀국 탑승권과 입국 QR도 삭제돼요. 필요한 원본은 따로 보관하세요.</p>'+btn('clear','저장 정보 삭제','primary')+btn('close','취소','wide'))
  if(a==='internal'){const t=tabs.find(x=>v.includes(x.name));if(t){selected=t.index;page='raw'}else return window.open(orig()+'#'+v,'_blank','noopener')}
  if(a==='clear'){
   wallet.reset()

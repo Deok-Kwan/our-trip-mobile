@@ -33,6 +33,10 @@ html dialog.wa,html[data-stack] dialog.wa{
 .wa-scroll,.wa-paper{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .wa-scroll{padding:14px var(--side) var(--foot)}
 .wa-scroll>*+*{margin-top:12px}
+.wa-legs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:4px;gap:4px;background:#dbe6ec;border-radius:16px}
+.wa-legs button{display:flex;flex-wrap:wrap;gap:0 8px;background:transparent;border-radius:12px;padding:6px 3px;color:var(--muted);font-size:var(--f14)}
+.wa-legs span{font-size:var(--f12);font-weight:600}
+.wa-legs [aria-pressed=true]{background:#fff;color:var(--accent);box-shadow:0 1px 4px #12384d1a}
 .wa-people{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .wa-people button{flex-direction:column;gap:0;font-size:var(--f14);color:var(--ink);background:white;border:1.5px solid transparent;border-radius:13px;padding:7px 2px;min-height:45px}
 .wa-people button span{font-size:var(--f12);color:var(--muted);font-weight:580}
@@ -199,3 +203,7 @@ html dialog.wa,html[data-stack] dialog.wa{
  .wa-route>div{font-size:var(--f12)}
  .wa-ticket .wa-code img{width:clamp(144px,28dvh,165px)}
 }
+.wa-missing{margin:14px;padding:15px 12px 3px;text-align:center;background:var(--soft);border-radius:14px;font-size:var(--f14)}
+.wa-missing p{color:var(--muted);font-size:var(--f13);margin:5px 0}
+.wa-missing .wa-guide{margin-top:4px}
+.wa-legs+.wa-people{margin-top:9px}

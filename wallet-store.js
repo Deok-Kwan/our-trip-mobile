@@ -100,6 +100,16 @@ const tripVault=(()=>{
      }catch{if(db)c.bad[i]=true}
     }))
     if(!current(c))return
+    const inbound={info:{people:entries.info.people.map(p=>({name:p.name,en:p.en}))}}
+    await Promise.all(inbound.info.people.map(async(p,i)=>{
+     const tag='inbound/'+p.en
+     try{
+      const record=await store('get',await photoKey(c,tag))
+      if(record)applyPass(inbound,i,fflate.unzipSync(new Uint8Array(await unlock(c,tag,record))))
+     }catch{p.damaged=true}
+    }))
+    if(!current(c))return
+    c.packs.inbound=inbound
     c.info=entries.info
     for(const g of c.info.groups)load(c,g.key,g.asset)
    }
@@ -144,11 +154,33 @@ const tripVault=(()=>{
   delete c.bad[index]
   changed(c)
  }
+ function applyPass(pack,i,files){
+  const p=pack.info.people[i]
+  const meta=JSON.parse(new TextDecoder().decode(files['meta.json']))
+  if(!files['qr.png']||!files['page.jpg']||!meta.flight)throw Error('invalid')
+  pack['qr'+i+'.png']=files['qr.png']
+  pack['pass'+i+'.jpg']=files['page.jpg']
+  pack['pass'+i+'.pdf']=files['source.pdf']
+  pack.original=pack.original||{}
+  pack.original[i]=files['source.img']?new Blob([files['source.img']],{type:new TextDecoder().decode(files['type.txt'])}):null
+  p.seat=meta.seat;p.flight=meta.flight;p.page=meta.page;p.damaged=false
+ }
+ async function savePass(c,i,files){
+  if(!current(c)||!c.info?.people[i])throw Error('changed')
+  const tag='inbound/'+c.info.people[i].en
+  const key=await photoKey(c,tag)
+  const bytes=await seal(c,tag,fflate.zipSync(files,{level:0}))
+  if(!current(c))throw Error('changed')
+  await store('put',key,bytes)
+  if(!current(c))throw Error('changed')
+  applyPass(c.packs.inbound,i,files)
+  changed(c)
+ }
  async function clear(){
   const k=prefix(id)
   detach()
   if(db)await store('delete',IDBKeyRange.bound(k,k+'\uffff'))
  }
  window.addEventListener('online',retry)
- return {attach,retry,clear,updateQR,get state(){return current(session)?session:null}}
+ return {attach,retry,clear,updateQR,savePass,get state(){return current(session)?session:null}}
 })()

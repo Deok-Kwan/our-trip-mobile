@@ -17,6 +17,7 @@ const wallet=(()=>{
  const guide=()=>anchor('https://services.digital.go.jp/ko/visit-japan-web','일본 디지털청 한국어 안내 '+mark('external'),'wa-guide')
  const linkHelp='가족 편집 링크로 연결하면 탑승권과 예약 서류를 열고 입국 QR을 등록할 수 있어요.'
  let panel,section,screen,who=0,reader,draft,instance,trigger,notice='',group='',origin=0,working=false
+ let leg='inbound'
  let urls=[]
  function url(bytes,type){
   const s=URL.createObjectURL(bytes instanceof Blob?bytes:new Blob([bytes],{type}))
@@ -53,6 +54,7 @@ const wallet=(()=>{
   }
   if(!panel?.open||working)return
   if(instance!==c){close();return}
+  if(c?.info&&panel.querySelector('[data-wa-booking]')&&returnPass.ready(c)){draw(true);return}
   const pending=panel.querySelector('[data-wa-pending]')
   if(pending&&(!pending.dataset.waPending||!c?.fetching.has(pending.dataset.waPending)))draw(true)
   const retry=panel.querySelector('.wa-try')
@@ -62,7 +64,7 @@ const wallet=(()=>{
   tripVault.attach()
   const c=tripVault.state
   if(!c)return
-  if(instance!==c)who=0
+  if(instance!==c){who=0;leg='inbound'}
   instance=c
   trigger=el
   section=next==='car'?'voucher':next
@@ -116,21 +118,105 @@ const wallet=(()=>{
    (missing?control('connect','가족 링크 연결','wa-primary'):fails==='network'?control('retry','다시 시도','wa-primary'):'')+'</div>'
  }
  function people(c,seat=false){
-  return '<div class="wa-people" role="group" aria-label="가족 선택">'+c.info.people.map((p,i)=>
-   '<button type="button" data-wallet="who-'+i+'" aria-pressed="'+(i===who)+'"><b>'+esc(p.name)+'</b>'+(seat?'<span>'+esc(p.seat)+'</span>':'')+'</button>').join('')+'</div>'
+  const passengers=seat?c.packs[leg].info.people:c.info.people
+  return '<div class="wa-people" role="group" aria-label="가족 선택">'+passengers.map((p,i)=>
+   '<button type="button" data-wallet="who-'+i+'" aria-pressed="'+(i===who)+'"><b>'+esc(p.name)+'</b>'+(seat?'<span>'+esc(p.seat||'미등록')+'</span>':'')+'</button>').join('')+'</div>'
  }
  function savePdf(bytes,name){
   return '<a class="wa-pdf" download="'+esc(name)+'.pdf" href="'+url(bytes,'application/pdf')+'" target="_blank" rel="noopener noreferrer">'+mark('down')+'원본 PDF</a>'
  }
+ const legLabel=()=>leg==='inbound'?'귀국편':'출국편'
+ function flightTabs(c){
+  const {origin,dest}=c.info.flight
+  const choice=(key,label,from,to)=>'<button type="button" data-wallet="leg-'+key+'" aria-pressed="'+(key===leg)+'"><b>'+label+'</b><span>'+esc(from)+' → '+esc(to)+'</span></button>'
+  return '<div class="wa-legs" role="group" aria-label="항공편 선택">'+choice('index','출국편',origin,dest)+choice('inbound','귀국편',dest,origin)+'</div>'
+ }
+ function returnTools(c,ready){
+  const pack=c.packs.inbound,people=pack.info.people
+  const count=people.filter(p=>p.flight).length
+  if(!returnPass.ready(c))return '<p class="wa-tip" data-wa-booking role="status">귀국편 예약 정보를 불러오면 탑승권을 확인할 수 있어요. 정보가 보이지 않으면 인터넷 연결 후 동기화해 주세요.</p>'
+  const message=c.scanning?'이 기기에서 탑승권을 확인하고 있어요…':c.scanResult
+  const state=message?'<p class="wa-tip" role="status">'+esc(message)+'</p>':''
+  const upload=control('passfile',mark('file')+(ready?'탑승권 추가 · 교체':'귀국 탑승권 등록'),'wa-primary')
+  const inspect=control('scanpass','기존 PDF 확인','wa-plain')
+  return '<div class="wa-sub"><h3>귀국 탑승권</h3><small>'+count+' / '+people.length+'명 등록</small></div>'+
+   state+(c.scanning?'':'<div class="wa-row">'+upload+(count<people.length?inspect:'')+'</div>')+
+   '<div class="wa-private">'+mark('lock')+'<span>원본 PDF나 QR이 포함된 캡처를 선택하세요. 이 기기에만 암호화해 저장되며 연결 해제 시 삭제돼요.</span></div>'
+ }
+ function pendingPass(c,p){
+  const f=returnPass.booking(c)
+  return '<section class="wa-ticket" aria-label="귀국편 예약 정보">'+flightHeader(f)+
+   '<div class="wa-name"><div><h3>'+esc(p.name)+'</h3><span>'+esc(p.en)+'</span></div><small>예약 정보</small></div>'+
+   '<div class="wa-stub"><div><small>출발</small><b>'+esc(f.depart||'—')+'</b></div><div><small>도착 예정</small><b>'+esc(f.arrive||'—')+'</b></div></div>'+
+   '<div class="wa-missing"><b>'+(p.damaged?'저장된 파일을 다시 등록해 주세요':'귀국 탑승권 미등록')+'</b><p>탑승 시 진에어에서 발급한 탑승권이 필요해요.</p>'+
+   anchor('https://www.jinair.com/','진에어 체크인 · 예약 조회 '+mark('external'),'wa-guide')+'</div></section>'
+ }
+ async function scanPasses(c,files,existing=false){
+  if(c.scanning||!c.info||!files.length)return
+  c.scanning=true
+  const update=()=>{if(panel?.open&&c===instance&&c===tripVault.state&&section==='pass'&&screen==='list'&&leg==='inbound')draw(true)}
+  update()
+  const stats={pages:0},saved=new Set()
+  let skipped=0,failed=0,problem=''
+  try{
+   for(const file of files){
+    if(c!==tripVault.state)return
+    try{
+     for await(const {i,files:parts} of returnPass.read(c,file,stats)){
+      if(c!==tripVault.state)return
+      const p=c.packs.inbound.info.people[i]
+      if(p.flight&&(existing||!confirm(p.name+' 님의 귀국 탑승권을 교체할까요?'))){skipped++;continue}
+      try{await tripVault.savePass(c,i,parts)}catch{throw Error('storage')}
+      if(!saved.size&&c===instance&&leg==='inbound'&&screen==='list'&&section==='pass'&&panel?.open)who=i
+      saved.add(i)
+     }
+    }catch(e){failed++;problem=e.message}
+   }
+   const messages={storage:'기기 저장 공간을 확인한 뒤 다시 등록해 주세요.',booking:'예약 정보를 동기화한 뒤 다시 확인하세요.',size:'16MB 이하, 16쪽 이하의 파일을 선택하세요.'}
+   c.scanResult=[existing&&stats.pages?'기존 PDF '+stats.pages+'쪽을 확인했어요.':'',saved.size?saved.size+'명의 귀국 탑승권을 저장했어요.':'',skipped?'이미 등록된 탑승권은 유지했어요.':'',
+    failed?messages[problem]||'일부 파일을 열지 못했어요. 선명한 QR 캡처를 등록해 주세요.':
+    !saved.size&&!skipped?'일치하는 귀국편 QR을 찾지 못했어요. 진에어에서 받은 귀국 탑승권을 등록해 주세요.':''].filter(Boolean).join(' ')
+  }finally{
+   c.scanning=false
+   update()
+  }
+ }
+ function scanExisting(c){
+  if(c!==tripVault.state||c.scanning)return
+  const pdfs=c.info.people.map((p,i)=>c.packs.index['pass'+i+'.pdf']).filter(data=>data?.length)
+  void scanPasses(c,pdfs.map(data=>new Blob([data],{type:'application/pdf'})),true)
+ }
+ function choosePass(c){
+  if(c.scanning)return
+  const input=document.createElement('input')
+  input.type='file';input.accept='application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif';input.multiple=true;input.hidden=true
+  input.onchange=()=>{const files=Array.from(input.files);input.remove();if(c===tripVault.state)void scanPasses(c,files)}
+  input.oncancel=()=>input.remove()
+  panel.append(input);input.click()
+ }
+ function passDownload(pack,i,name){
+  const pdf=pack['pass'+i+'.pdf']
+  if(pdf)return savePdf(pdf,name)
+  return '<a class="wa-pdf" download="'+esc(name)+'" href="'+url(pack.original[i])+'" target="_blank" rel="noopener noreferrer">'+mark('down')+'원본 사진</a>'
+ }
+ function flightHeader(f){
+  return '<div class="wa-flight"><div><b>'+esc(f.airline)+(f.number?' · '+esc(f.number):'')+'</b><span>'+esc(f.date)+' '+legLabel()+'</span></div>'+
+   '<div class="wa-route"><div><strong>'+esc(f.fromCode)+'</strong>'+esc(f.origin)+'</div><i></i>'+mark('plane')+'<i></i><div><strong>'+esc(f.toCode)+'</strong>'+esc(f.dest)+'</div></div></div>'
+ }
  function pass(c){
-  const p=c.info.people[who],f=c.info.flight,a=c.packs.index
-  return people(c,true)+'<section class="wa-ticket" aria-label="출국편 모바일 탑승권"><div class="wa-flight"><div><b>'+esc(f.airline)+' · '+esc(f.number)+'</b><span>'+esc(f.date)+' 출국편</span></div>'+
-   '<div class="wa-route"><div><strong>'+esc(f.fromCode)+'</strong>'+esc(f.origin)+'</div><i></i>'+mark('plane')+'<i></i><div><strong>'+esc(f.toCode)+'</strong>'+esc(f.dest)+'</div></div></div>'+
-   '<div class="wa-name"><div><h3>'+esc(p.name)+'</h3><span>'+esc(p.en)+'</span></div><div><small>좌석</small><b>'+esc(p.seat)+'</b></div></div>'+
-   '<div class="wa-stub"><div><small>탑승</small><b>'+esc(f.board)+'</b></div><div><small>출발</small><b>'+esc(f.depart)+'</b></div><div><small>도착 예정</small><b>'+esc(f.arrive)+'</b></div></div>'+
-   '<div class="wa-code">'+control('bigqr','<img draggable="false" src="'+url(a['qr'+who+'.png'],'image/png')+'" alt="'+esc(p.name)+' 탑승권 QR">','','탑승권 QR 크게 보기')+'<small>누르면 QR이 커져요</small></div>'+
-   '<div class="wa-actions">'+control('original',mark('expand')+'탑승권 원본')+savePdf(a['pass'+who+'.pdf'],p.name+' 탑승권')+'</div></section>'+
-   '<p class="wa-caption">탑승구는 공항 전광판에서 확인하세요.</p>'
+  const a=c.packs[leg],p=a.info.people[who],f=p.flight||a.info.flight,i=who
+  const top=flightTabs(c)+people(c,true)
+  if(leg==='inbound'&&!c.checkedOld&&!c.scanning&&returnPass.ready(c)){
+   c.checkedOld=true
+   if(!a.info.people.some(q=>q.flight))queueMicrotask(()=>scanExisting(c))
+  }
+  if(!f)return top+pendingPass(c,p)+returnTools(c,false)
+  return top+'<section class="wa-ticket" aria-label="'+legLabel()+' 모바일 탑승권">'+flightHeader(f)+
+   '<div class="wa-name"><div><h3>'+esc(p.name)+'</h3><span>'+esc(p.en)+'</span></div><div><small>좌석</small><b>'+esc(p.seat||'미등록')+'</b></div></div>'+
+   '<div class="wa-stub"><div><small>탑승</small><b>'+esc(p.board||f.board||'미정')+'</b></div><div><small>출발</small><b>'+esc(f.depart)+'</b></div><div><small>도착 예정</small><b>'+esc(f.arrive)+'</b></div></div>'+
+   '<div class="wa-code">'+control('bigqr','<img draggable="false" src="'+url(a['qr'+i+'.png'],'image/png')+'" alt="'+esc(p.name)+' 탑승권 QR">','','탑승권 QR 크게 보기')+'<small>누르면 QR이 커져요</small></div>'+
+   '<div class="wa-actions">'+control('original',mark('expand')+'탑승권 원본')+passDownload(a,i,p.name+' '+legLabel()+' 탑승권')+'</div></section>'+
+   '<p class="wa-caption">탑승구와 탑승 시각은 공항 전광판과 원본에서 확인하세요.</p>'+(leg==='inbound'?returnTools(c,true):'')
  }
  function entry(c){
   const rows=c.info.people.map((p,i)=>{
@@ -183,9 +269,9 @@ const wallet=(()=>{
   if(screen==='confirmation')return confirmation(c)
   if(screen==='preview'||screen==='savedqr'||screen==='remove')return qrPage(c)
   if(screen==='bigqr'){
-   const p=c.info.people[who]
-   return '<div class="wa-big"><h3>'+esc(p.name)+' · '+esc(p.seat)+'</h3><span>'+esc(p.en)+'</span>'+
-    control('back','<img src="'+url(c.packs.index['qr'+who+'.png'],'image/png')+'" alt="탑승권 QR">','','기본 크기로 보기')+'</div>'+people(c,true)
+   const a=c.packs[leg],p=a.info.people[who]
+   return '<div class="wa-big"><small>'+legLabel()+' · '+esc((p.flight||a.info.flight).number)+'</small><h3>'+esc(p.name)+' · '+esc(p.seat||'미등록')+'</h3><span>'+esc(p.en)+'</span>'+
+    control('back','<img src="'+url(a['qr'+who+'.png'],'image/png')+'" alt="탑승권 QR">','','기본 크기로 보기')+'</div>'+people(c,true)
   }
   return section==='pass'?pass(c):section==='entry'?entry(c):vouchers(c)
  }
@@ -193,7 +279,7 @@ const wallet=(()=>{
   const r=reader,{doc,pack,n}=r
   const pages=doc.count>1
   const src=r.pass?url(pack[doc.key+'.jpg'],'image/jpeg'):url(pack[doc.key+'-'+n+'.webp'],'image/webp')
-  return '<div class="wa-tools">'+control('zoom',mark(r.zoom?'fit':'expand')+(r.zoom?'맞추기':'확대'))+savePdf(pack[doc.key+'.pdf'],doc.title)+'</div>'+
+  return '<div class="wa-tools">'+control('zoom',mark(r.zoom?'fit':'expand')+(r.zoom?'맞추기':'확대'))+(r.pass?passDownload(pack,who,doc.title):savePdf(pack[doc.key+'.pdf'],doc.title))+'</div>'+
    (doc.jumps?.length?'<div class="wa-jumps">'+doc.jumps.map(([label,i])=>'<button type="button" data-wallet="jump-'+i+'" aria-pressed="'+(i===n)+'">'+esc(label)+'</button>').join('')+'</div>':'')+
    '<div class="wa-paper'+(r.zoom?' wa-zoom':'')+'" tabindex="0" aria-label="서류 보기"><img alt="'+esc(doc.title)+' '+(n+1)+'쪽" src="'+src+'"></div>'+
    (pages?'<div class="wa-pages"><button type="button" data-wallet="prev" '+(n===0?'disabled':'')+'>'+mark('back')+'이전</button>'+
@@ -205,8 +291,9 @@ const wallet=(()=>{
   const c=instance,scrollTop=keep?panel.querySelector('.wa-scroll')?.scrollTop:0
   const title=screen==='reader'?reader.doc.title:screen==='confirmation'?'에어비앤비':screen==='preview'?'입국 QR 등록':
    screen==='bigqr'?'탑승권 QR':screen==='savedqr'||screen==='remove'?'Visit Japan Web':'여행 서류'
+  const pending=section==='pass'&&leg==='inbound'&&c.packs.inbound?.info.people.some(p=>!p.flight)
   const head='<div class="wa-top">'+(screen==='list'?mark('folder'):control('back',mark('back'),'wa-circle','뒤로'))+
-   '<h2 id="wa-title">'+esc(title)+'</h2>'+(screen==='list'&&c.token?'<small class="wa-badge" data-wa-status>'+status(c)+'</small>':'')+control('close',mark('close'),'wa-circle','서류 닫기')+'</div>'
+   '<h2 id="wa-title">'+esc(title)+'</h2>'+(screen==='list'&&c.token&&!pending?'<small class="wa-badge" data-wa-status>'+status(c)+'</small>':'')+control('close',mark('close'),'wa-circle','서류 닫기')+'</div>'
   release()
   panel.dataset.view=screen
   panel.innerHTML=head+(screen==='list'?tabsHTML():'')+
@@ -222,6 +309,7 @@ const wallet=(()=>{
  }
  function select(n){
   if(!instance?.info?.people[n])return
+  if(screen==='bigqr'&&leg==='inbound'&&!instance.packs.inbound.info.people[n].flight)screen='list'
   who=n
   if(section==='entry'&&!instance.local[n]){screen='list';notify('아직 입국 QR이 등록되지 않았어요.')}
   draw(false,'who-'+n)
@@ -316,11 +404,18 @@ const wallet=(()=>{
    case 'retry':tripVault.retry();draw(true);return
    case 'pass':case 'entry':case 'voucher':
     section=action;group='';screen='list';draw(false,action);return
+   case 'passfile':return choosePass(instance)
+   case 'scanpass':return scanExisting(instance)
+   case 'leg':
+    if(section!=='pass'||(v!=='inbound'&&v!=='index'))return
+    leg=v;screen='list';draw(false,action+'-'+v);return
    case 'who':return select(+v)
    case 'bigqr':screen='bigqr';break
-   case 'original':
-    reader={pack:instance.packs.index,doc:{title:instance.info.people[who].name+' 탑승권',key:'pass'+who,count:1},n:0,pass:true}
+   case 'original':{
+    const pack=instance.packs[leg],p=pack.info.people[who]
+    reader={pack,doc:{title:p.name+' '+legLabel()+' 탑승권',key:'pass'+who,count:1},n:0,pass:true}
     screen='reader';break
+   }
    case 'doc':{
     const doc=instance.info.groups.find(g=>g.key===v).docs[+n]
     reader={pack:instance.packs[v],doc,n:0}
