@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<title>귀국편 가족 공유 설정 · 삿포로 여행</title>
+<link rel="icon" href="icon192.png"><link rel="manifest" href="app.webmanifest">
+<style>
+*{box-sizing:border-box}body{font:16px/1.62 -apple-system,BlinkMacSystemFont,sans-serif;word-break:keep-all;color:#182e49;background:#f0f5fb;margin:0}
+main{max-width:510px;margin:0 auto;padding:28px 16px}
+article{border-radius:20px;background:white;padding:22px;box-shadow:0 6px 22px #2241540c}
+header{display:flex;align-items:center;gap:8px;font-weight:650;color:#285489;margin-bottom:18px}
+img{border-radius:11px}h1{font-size:24px;line-height:1.3;letter-spacing:-.9px;margin:0 0 15px}p{margin:8px 0 14px}
+label{display:block;font-weight:650}small{display:block;color:#46617b;font-size:14px}
+input,button,textarea{width:100%;font:inherit;border-radius:12px;padding:12px;border:1px solid #bccdde;margin:8px 0;min-width:0}button{cursor:pointer;border:none;color:white;background:#165d98;font-weight:bold}button:disabled{opacity:.65}
+textarea{font:13px/1.4 monospace;word-break:break-all;resize:vertical;background:#f5f9fd}
+#status{font-weight:600;color:#14547d}#status:empty{margin:0}#status.bad{color:#99351d}footer{text-align:center;margin:22px}a{color:#165382}section{margin-top:13px}b{font-weight:650}
+</style>
+<script defer src="launch.js"></script><script defer src="return-setup.js"></script>
+</head>
+<body>
+<main>
+<header><img src="icon192.png" width="36" height="36" alt="">삿포로 여행</header>
+<article>
+<h1>귀국편 가족 공유 설정</h1>
+<div id="setup">
+<p>가족 한 명만 진행하면 됩니다. 이번 귀국 탑승권 4장을 기존 가족 링크로 열 수 있게 준비합니다.</p>
+<div id="join" hidden>
+<label for="entry">가족 설치 링크</label>
+<input id="entry" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="여기에만 붙여넣으세요">
+<small>출국편이 열리는 앱의 ☰ 전체 메뉴 → 가족에게 설치 링크 보내기 → 가족 설치 링크 복사</small>
+</div>
+<p id="device"></p>
+<button type="button" id="create">설정 코드 만들기</button>
+<small>이 기기에서 기존 출국편 서류를 확인하고 귀국편 전용 키를 새로 만듭니다. 가족 링크와 비밀키는 전송되지 않습니다.</small>
+</div>
+<p id="status" role="status"></p>
+<section id="finish" hidden>
+<p>아래 <b>설정 코드만</b> 작업 중인 ChatGPT 대화에 붙여넣으세요. 이 코드로 이번 귀국편만 암호화할 수 있습니다.</p>
+<button type="button" id="copy">설정 코드 복사</button>
+<textarea id="code" rows="4" aria-label="암호화된 설정 코드" readonly spellcheck="false"></textarea>
+<small>가족 링크나 탑승권 파일을 보낼 필요가 없습니다. 설정 완료 후 이 창을 닫으세요.</small>
+</section>
+</article>
+<footer><a href="./">여행 앱으로 돌아가기</a></footer>
+</main>
+</body></html>
